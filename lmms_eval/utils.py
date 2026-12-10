@@ -46,6 +46,17 @@ HIGHER_IS_BETTER_SYMBOLS = {
 }
 
 
+def select_dataset_range(dataset):
+    import os
+
+    start = int(os.getenv("DATASET_START", "0"))
+    end = int(os.getenv("DATASET_END", str(len(dataset))))
+
+    return dataset.select(
+        range(start, min(end, len(dataset)))
+    )
+
+
 def is_json(string):
     try:
         json.loads(string)
