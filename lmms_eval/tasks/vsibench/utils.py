@@ -10,6 +10,8 @@ from collections import OrderedDict
 
 import datasets
 
+from lmms_eval.utils import select_dataset_range
+
 MCA_QUESTION_TYPES = [
     "object_rel_direction_easy",
     "object_rel_direction_medium",
@@ -73,9 +75,11 @@ def vsibench_doc_to_text(doc, lmms_eval_specific_kwargs=None):
 
 
 def process_docs(dataset: datasets.Dataset) -> datasets.Dataset:
+    # Select original row positions before any optional shuffling.
+    dataset = select_dataset_range(dataset)
     if os.getenv('LMMS_EVAL_SHUFFLE_DOCS', None):
         eval_logger.info(f"Environment variable LMMS_EVAL_SHUFFLE_DOCS detected, dataset will be shuffled.")
-        return dataset.shuffle(seed=42)
+        dataset = dataset.shuffle(seed=42)
     return dataset
 
 def fuzzy_matching(pred):
@@ -124,6 +128,8 @@ def vsibench_process_results(doc, results):
 
 def vsibench_aggregate_results(results):
     results = pd.DataFrame(results)
+    if results.empty:
+        raise ValueError("Cannot aggregate VSI-Bench results: no samples were evaluated.")
 
     output = {}
 
@@ -143,18 +149,24 @@ def vsibench_aggregate_results(results):
         else:
             raise ValueError(f"Unknown question type: {question_type}")
 
-    if 'object_rel_direction_easy_accuracy' in output:
-        output['object_rel_direction_accuracy'] = sum([
-            output.pop('object_rel_direction_easy_accuracy'),
-            output.pop('object_rel_direction_medium_accuracy'),
-            output.pop('object_rel_direction_hard_accuracy'),
-        ]) / 3.
+    direction_scores = [
+        output.pop(key)
+        for key in [
+            'object_rel_direction_easy_accuracy',
+            'object_rel_direction_medium_accuracy',
+            'object_rel_direction_hard_accuracy',
+        ]
+        if key in output
+    ]
+    if direction_scores:
+        # Partial ranges average only the difficulty categories they contain.
+        output['object_rel_direction_accuracy'] = sum(direction_scores) / len(direction_scores)
 
     output['overall'] = sum([_ for _ in output.values()]) / len(output)
     eval_logger.info(f"Evaluation results: {output}")
 
     results = OrderedDict()
-    results["overall"] = output["overall"].item() * 100.
+    results["overall"] = float(output["overall"]) * 100.
     
     for question_type in [
         "object_counting",
@@ -172,7 +184,7 @@ def vsibench_aggregate_results(results):
         ]:
             key = f"{question_type}_{metric}"
             if key in output:
-                results[key] = output[key].item() * 100.
+                results[key] = float(output[key]) * 100.
 
     tabulated_keys = ", ".join([_ for _ in results.keys()])
     tabulated_results = ", ".join([f"{_:.3f}" for _ in results.values()])

@@ -47,14 +47,30 @@ HIGHER_IS_BETTER_SYMBOLS = {
 
 
 def select_dataset_range(dataset):
-    import os
+    """Select a nonempty, zero-based [DATASET_START, DATASET_END) range."""
+    dataset_size = len(dataset)
+    bounds = {}
+    for name, default in (("DATASET_START", 0), ("DATASET_END", dataset_size)):
+        value = os.getenv(name, str(default))
+        try:
+            bounds[name] = int(value)
+        except ValueError as exc:
+            raise ValueError(f"{name} must be an integer, got {value!r}.") from exc
 
-    start = int(os.getenv("DATASET_START", "0"))
-    end = int(os.getenv("DATASET_END", str(len(dataset))))
+    start = bounds["DATASET_START"]
+    end = bounds["DATASET_END"]
+    if start < 0 or end <= start or start >= dataset_size:
+        raise ValueError(
+            f"Invalid dataset range: DATASET_START={start}, DATASET_END={end}, "
+            f"dataset length={dataset_size}. Require 0 <= DATASET_START < DATASET_END "
+            "and DATASET_START < dataset length."
+        )
 
-    return dataset.select(
-        range(start, min(end, len(dataset)))
-    )
+    end = min(end, dataset_size)
+    eval_logger.info(f"Selected dataset range [{start}, {end}) from {dataset_size} examples ({end - start} examples).")
+    if start == 0 and end == dataset_size:
+        return dataset
+    return dataset.select(range(start, end))
 
 
 def is_json(string):

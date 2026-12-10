@@ -36,6 +36,7 @@
 </div>
 
 ## Release
+
 - `2025-08-05` :hearts: We release the meta information used in our VSIBench! Check out at `/data/meta_info`!
 - `2025-02-27` :hearts: Our paper `Thinking-in-Space` is accepted by CVPR 2025 as Oral! See u in Nashville!
 - `2024-12-19` :rocket: We released our VSI-Bench and corresponding evaluation code.
@@ -61,7 +62,6 @@
 **VSI-Bench** includes eight tasks categorized into three types: configurational, measurement estimation, and spatiotemporal. Iteratively refined for quality, VSI-Bench provides a foundational resource for studying the connection between MLLMs and 3D reconstruction.
 <img src="docs/resources/benchmark-stats.png" width="100%"/>
 
-
 ## Results
 
 **Evaluation Setups:** We benchmarked 15 video-supporting MLLMs from diverse model families. For proprietary models, we include Gemini-1.5 and GPT-4o. For open-source models, we evaluate models from InternVL2, ViLA, LongViLA, LongVA, LLaVA-OneVision, and LLaVA-NeXT-Video. All evaluations are conducted in zero-shot settings with default prompts and greedy decoding for reproducibility. Tasks are evaluated using either accuracy for Multiple-Choice Answer (MCA) tasks or our proposed Mean Relative Accuracy (MRA) for Numerical Answer (NA) tasks.
@@ -73,6 +73,7 @@
 ### Benchmark
 
 Our benchmark is hosted on [HuggingFace](https://huggingface.co/datasets/nyu-visionx/VSI-Bench). You can simply access the benchmark data using the following code.
+
 ```python
 # NOTE: pip install datasets
 
@@ -107,6 +108,15 @@ We provide a all-in-one evaluation scripts. You can simply run the following cod
 bash evaluate_all_in_one.sh --model all --num_processes 8 --benchmark vsibench
 ```
 
+To evaluate a range of VSI-Bench rows, set `DATASET_START` and `DATASET_END` (zero-based, end exclusive):
+
+```bash
+DATASET_START=100 DATASET_END=200 bash evaluate_all_in_one.sh \
+  --model llava_one_vision_qwen2_0p5b_ov_32f --num_processes 1 --benchmark vsibench
+```
+
+The defaults are `0` and the dataset length. `DATASET_END` is clipped to the dataset length; invalid or empty ranges raise an error. Selection uses the original row order, before optional shuffling. Omit `--limit` to evaluate the entire selected range; when supplied, it further limits the selected rows. Partial-range scores average only the categories present, including the available easy/medium/hard direction categories.
+
 > Note: The evaluation results for open-source models may differ slightly from our tables due to additional data refinement. We will update the tables and our paper soon.
 
 ## Limitations
@@ -120,6 +130,7 @@ Our evaluation code is build upon [lmms-eval](https://github.com/EvolvingLMMs-La
 ## Citation
 
 If you find our paper and code useful in your research, please consider giving us a star :star: and citing our work :pencil: :)
+
 ```
 @article{yang2024think,
     title={{Thinking in Space: How Multimodal Large Language Models See, Remember and Recall Spaces}},
@@ -128,4 +139,3 @@ If you find our paper and code useful in your research, please consider giving u
     journal={arXiv preprint arXiv:2412.14171},
 }
 ```
-
