@@ -172,6 +172,7 @@ def main():
                 },
             )
 
+            print(f"[Self explanation] {index + 1}/{len(samples)} started", flush=True)
             explanation = model.generate_until([request])[0]
 
             # Preserve the original baseline result.
@@ -183,7 +184,7 @@ def main():
             f.write(json.dumps(result, ensure_ascii=False) + "\n")
             f.flush()
 
-            print(f"[Self-Explanation] {index + 1}/{len(samples)} completed", flush=True)
+            print(f"[Self explanation] {index + 1}/{len(samples)} completed", flush=True)
 
     print(f"Saved to: {args.output_path}")
 
