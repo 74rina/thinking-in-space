@@ -3,7 +3,18 @@ import json
 from pathlib import Path
 
 
-EXPLANATION_PROMPT = "Please explain your answer step by step."
+EXPLANATION_PROMPT = """Explain the visual evidence for your previous answer in 3-5 complete sentences.
+The earlier instruction to answer with only a number, option letter, word, or short phrase applied only to your previous answer. For this follow-up, give an explanation instead.
+Describe the objects, locations, and spatial relationships you can actually see in the video frames, and connect those observations to your previous answer.
+Explicitly state any uncertainty or assumptions. If the visible evidence does not support your previous answer, say so rather than inventing observations or measurements to justify it.
+Do not simply repeat your previous answer or give generic instructions for solving the task."""
+
+EXPLANATION_TASK_HINTS = {
+    "object_counting": "Identify the distinct objects and their locations that support the count. Explain how you distinguish different objects from repeated views of the same object across frames.",
+    "object_size_estimation": "Identify the object and dimension being estimated. Describe any visible scale references and distinguish a rough estimate from a measurement; say if no reliable scale reference is visible.",
+    "object_abs_distance": "Identify the objects whose distance is being estimated. Describe their relative positions and any visible scale references; say if the frames do not provide a reliable distance estimate.",
+    "room_size_estimation": "Describe the visible room boundaries and any scale references used for the size estimate. State assumptions about boundaries or areas that are not visible.",
+}
 
 
 def positive_int(value):
@@ -23,7 +34,7 @@ def parse_args():
     parser.add_argument("--model_name", type=str, default="llava_qwen")
     parser.add_argument("--conv_template", type=str, default="qwen_1_5")
     parser.add_argument("--max_frames_num", type=positive_int, default=32)
-    parser.add_argument("--max_new_tokens", type=positive_int, default=256)
+    parser.add_argument("--max_new_tokens", type=positive_int, default=1024)
 
     return parser.parse_args()
 
@@ -56,6 +67,13 @@ def get_original_prompt(sample):
     if not isinstance(prompt, str):
         raise ValueError("The original prompt must be a string")
     return prompt
+
+
+def build_explanation_prompt(doc):
+    task_hint = EXPLANATION_TASK_HINTS.get(doc.get("question_type"))
+    if task_hint:
+        return EXPLANATION_PROMPT + "\n" + task_hint
+    return EXPLANATION_PROMPT
 
 
 def build_conversation(sample):
@@ -94,7 +112,7 @@ def build_conversation(sample):
     conversation.extend(
         [
             {"value": original_prediction},
-            {"value": EXPLANATION_PROMPT},
+            {"value": build_explanation_prompt(sample["doc"])},
         ]
     )
 
