@@ -2,6 +2,13 @@
 
 set -e
 
+ENABLE_SELF_EXPLANATION="${ENABLE_SELF_EXPLANATION:-false}"
+if [[ "$ENABLE_SELF_EXPLANATION" == "true" ]]; then
+    inference_module=lmms_eval.evaluator_self_explanation
+else
+    inference_module=lmms_eval
+fi
+
 if [ -z "$CUDA_VISIBLE_DEVICES" ]; then
     gpu_count=$(nvidia-smi --query-gpu=index --format=csv,noheader | wc -l)
 else
@@ -148,7 +155,7 @@ for model in "${models[@]}"; do
             "
     fi
 
-    evaluate_script="$evaluate_script -m lmms_eval \
+    evaluate_script="$evaluate_script -m $inference_module \
         --model $model_family \
         --model_args $model_args \
         --tasks $benchmark \
