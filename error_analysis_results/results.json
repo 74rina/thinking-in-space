@@ -25,11 +25,11 @@
             "test_split": "test",
             "full_docs": false,
             "process_results_use_image": false,
-            "process_docs": "<function process_docs at 0x7fa563fe7d00>",
-            "doc_to_visual": "<function vsibench_doc_to_visual at 0x7fa57770beb0>",
-            "doc_to_text": "<function vsibench_doc_to_text at 0x7fa5927b79a0>",
+            "process_docs": "<function process_docs at 0x7b43140d5000>",
+            "doc_to_visual": "<function vsibench_doc_to_visual at 0x7b43140d5bd0>",
+            "doc_to_text": "<function vsibench_doc_to_text at 0x7b43140d64d0>",
             "doc_to_target": "ground_truth",
-            "process_results": "<function vsibench_process_results at 0x7fa5927b6c20>",
+            "process_results": "<function vsibench_process_results at 0x7b43140d7130>",
             "description": "",
             "target_delimiter": " ",
             "fewshot_delimiter": "\n\n",
@@ -37,7 +37,7 @@
             "metric_list": [
                 {
                     "metric": "vsibench_score",
-                    "aggregation": "<function vsibench_aggregate_results at 0x7fa5927b6170>",
+                    "aggregation": "<function vsibench_aggregate_results at 0x7b43140d7a30>",
                     "higher_is_better": true
                 }
             ],
@@ -98,6 +98,8 @@
             "effective": 126
         }
     },
+    "inference_time_seconds": 873.3869027549999,
+    "self_explanation_time_seconds": 913.3609209329998,
     "config": {
         "model": "llava_onevision",
         "model_args": "pretrained=lmms-lab/llava-onevision-qwen2-0.5b-ov,conv_template=qwen_1_5,model_name=llava_qwen,max_frames_num=32",
@@ -113,6 +115,6 @@
         "torch_seed": 1234,
         "fewshot_seed": 1234
     },
-    "git_hash": "f33b7f1",
-    "date": "1212_1446"
+    "git_hash": "cae5b5a",
+    "date": "1214_1236"
 }

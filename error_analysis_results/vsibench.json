@@ -8,7 +8,7 @@
         "batch_size": "1",
         "max_batch_size": null,
         "device": null,
-        "output_path": "/content/thinking-in-space/logs/20261212/vsibench/1212_1425_llava_one_vision_qwen2_0p5b_ov_32f_llava_onevision_model_args_002a40",
+        "output_path": "/content/thinking-in-space/logs/20261214/vsibench/1214_1203_llava_one_vision_qwen2_0p5b_ov_32f_llava_onevision_model_args_002a40",
         "limit": null,
         "use_cache": null,
         "cache_requests": null,
@@ -26,7 +26,7 @@
         "verbosity": "INFO",
         "wandb_args": "",
         "timezone": "America/New_York",
-        "hf_hub_log_args": ",output_path=logs/20261212/vsibench",
+        "hf_hub_log_args": ",output_path=logs/20261214/vsibench",
         "predict_only": false,
         "seed": [
             0,
@@ -45,11 +45,11 @@
         "test_split": "test",
         "full_docs": false,
         "process_results_use_image": false,
-        "process_docs": "<function process_docs at 0x7fa563fe7d00>",
-        "doc_to_visual": "<function vsibench_doc_to_visual at 0x7fa57770beb0>",
-        "doc_to_text": "<function vsibench_doc_to_text at 0x7fa5927b79a0>",
+        "process_docs": "<function process_docs at 0x7b43140d5000>",
+        "doc_to_visual": "<function vsibench_doc_to_visual at 0x7b43140d5bd0>",
+        "doc_to_text": "<function vsibench_doc_to_text at 0x7b43140d64d0>",
         "doc_to_target": "ground_truth",
-        "process_results": "<function vsibench_process_results at 0x7fa5927b6c20>",
+        "process_results": "<function vsibench_process_results at 0x7b43140d7130>",
         "description": "",
         "target_delimiter": " ",
         "fewshot_delimiter": "\n\n",
@@ -57,7 +57,7 @@
         "metric_list": [
             {
                 "metric": "vsibench_score",
-                "aggregation": "<function vsibench_aggregate_results at 0x7fa5927b6170>",
+                "aggregation": "<function vsibench_aggregate_results at 0x7b43140d7a30>",
                 "higher_is_better": true
             }
         ],
@@ -128,7 +128,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 0,
@@ -157,7 +157,9 @@
                 "pruned": false,
                 "prediction": "1",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two table(s) in this room.",
+            "self_explanation_time_seconds": 7.579138205000163
         },
         {
             "doc_id": 1,
@@ -186,7 +188,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 1,
@@ -215,7 +217,9 @@
                 "pruned": false,
                 "prediction": "3",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are three chairs in this room.",
+            "self_explanation_time_seconds": 6.181230388000131
         },
         {
             "doc_id": 2,
@@ -244,7 +248,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 2,
@@ -273,7 +277,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two sofa(s) in this room.",
+            "self_explanation_time_seconds": 7.794185872000071
         },
         {
             "doc_id": 3,
@@ -302,7 +308,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 3,
@@ -331,7 +337,9 @@
                 "pruned": false,
                 "prediction": "1",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two table(s) in this room.",
+            "self_explanation_time_seconds": 7.792095660000086
         },
         {
             "doc_id": 4,
@@ -360,7 +368,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 4,
@@ -389,7 +397,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 9.177887449000082
         },
         {
             "doc_id": 5,
@@ -418,7 +428,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 5,
@@ -447,7 +457,9 @@
                 "pruned": false,
                 "prediction": "4",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are 4 chairs in this room.",
+            "self_explanation_time_seconds": 6.667477809000047
         },
         {
             "doc_id": 6,
@@ -476,7 +488,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 6,
@@ -505,7 +517,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two sofa(s) in this room.",
+            "self_explanation_time_seconds": 7.103928468000049
         },
         {
             "doc_id": 7,
@@ -534,7 +548,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 7,
@@ -563,7 +577,9 @@
                 "pruned": false,
                 "prediction": "4",
                 "MRA:.5:.95:.05": 0.2
-            }
+            },
+            "self_explanation": "There are four chairs in this room.",
+            "self_explanation_time_seconds": 5.4891461359998175
         },
         {
             "doc_id": 8,
@@ -592,7 +608,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 8,
@@ -621,7 +637,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two table(s) in this room.",
+            "self_explanation_time_seconds": 11.226619681000102
         },
         {
             "doc_id": 9,
@@ -650,7 +668,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 9,
@@ -679,7 +697,9 @@
                 "pruned": false,
                 "prediction": "4",
                 "MRA:.5:.95:.05": 0.6
-            }
+            },
+            "self_explanation": "There are 4 chairs in this room.",
+            "self_explanation_time_seconds": 11.225195799000176
         },
         {
             "doc_id": 10,
@@ -708,7 +728,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 10,
@@ -737,7 +757,9 @@
                 "pruned": false,
                 "prediction": "1",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two washer(s) in this room.",
+            "self_explanation_time_seconds": 9.610682874000304
         },
         {
             "doc_id": 11,
@@ -766,7 +788,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 11,
@@ -795,7 +817,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two table(s) in this room.",
+            "self_explanation_time_seconds": 7.626463435000005
         },
         {
             "doc_id": 12,
@@ -824,7 +848,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 12,
@@ -853,7 +877,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 8.806335680000302
         },
         {
             "doc_id": 13,
@@ -882,7 +908,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 13,
@@ -911,7 +937,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two table(s) in this room.",
+            "self_explanation_time_seconds": 7.654614520999985
         },
         {
             "doc_id": 14,
@@ -940,7 +968,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 14,
@@ -969,7 +997,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two chairs in this room. One is a beige armchair with blue cushions, and the other is a wicker chair with a cushioned seat.",
+            "self_explanation_time_seconds": 8.831592095999895
         },
         {
             "doc_id": 15,
@@ -998,7 +1028,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 15,
@@ -1027,7 +1057,9 @@
                 "pruned": false,
                 "prediction": "1",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two washer(s) in this room.",
+            "self_explanation_time_seconds": 7.460494163000021
         },
         {
             "doc_id": 16,
@@ -1056,7 +1088,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 16,
@@ -1085,7 +1117,9 @@
                 "pruned": false,
                 "prediction": "4",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "There are 4 chairs in this room.",
+            "self_explanation_time_seconds": 7.468484319999789
         },
         {
             "doc_id": 17,
@@ -1114,7 +1148,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 17,
@@ -1143,7 +1177,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "There are two toilets in this room.",
+            "self_explanation_time_seconds": 4.382412137000301
         },
         {
             "doc_id": 18,
@@ -1172,7 +1208,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 18,
@@ -1201,7 +1237,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room. One is a wooden chair with a red cushion, and the other is a brown armchair with a colorful blanket draped over it.",
+            "self_explanation_time_seconds": 7.529701209999985
         },
         {
             "doc_id": 19,
@@ -1230,7 +1268,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 19,
@@ -1259,7 +1297,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two chairs in this room. One is a green armchair with red cushions, and the other is a yellow sofa with red cushions.",
+            "self_explanation_time_seconds": 5.673284638000041
         },
         {
             "doc_id": 20,
@@ -1288,7 +1328,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 20,
@@ -1317,7 +1357,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 7.579612396000357
         },
         {
             "doc_id": 21,
@@ -1346,7 +1388,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 21,
@@ -1375,7 +1417,9 @@
                 "pruned": false,
                 "prediction": "4",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "There are 4 stool(s) in this room.",
+            "self_explanation_time_seconds": 6.092093909000141
         },
         {
             "doc_id": 22,
@@ -1404,7 +1448,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 22,
@@ -1433,7 +1477,9 @@
                 "pruned": false,
                 "prediction": "1",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two washer(s) in this room.",
+            "self_explanation_time_seconds": 7.007930651000152
         },
         {
             "doc_id": 23,
@@ -1462,7 +1508,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 23,
@@ -1491,7 +1537,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 6.1087395559998185
         },
         {
             "doc_id": 24,
@@ -1520,7 +1568,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 24,
@@ -1549,7 +1597,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 9.18155079600001
         },
         {
             "doc_id": 25,
@@ -1578,7 +1628,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 25,
@@ -1607,7 +1657,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two table(s) in this room.",
+            "self_explanation_time_seconds": 8.137028380999709
         },
         {
             "doc_id": 26,
@@ -1636,7 +1688,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 26,
@@ -1665,7 +1717,9 @@
                 "pruned": false,
                 "prediction": "3",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are three chairs in this room.",
+            "self_explanation_time_seconds": 6.702946097999757
         },
         {
             "doc_id": 27,
@@ -1694,7 +1748,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 27,
@@ -1723,7 +1777,9 @@
                 "pruned": false,
                 "prediction": "1",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two stool(s) in the room.",
+            "self_explanation_time_seconds": 10.435765679999804
         },
         {
             "doc_id": 28,
@@ -1752,7 +1808,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 28,
@@ -1781,7 +1837,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two table(s) in this room.",
+            "self_explanation_time_seconds": 9.654828348000137
         },
         {
             "doc_id": 29,
@@ -1810,7 +1868,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 29,
@@ -1839,7 +1897,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 10.76593529999991
         },
         {
             "doc_id": 30,
@@ -1868,7 +1928,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 30,
@@ -1897,7 +1957,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 8.786017421999986
         },
         {
             "doc_id": 31,
@@ -1926,7 +1988,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 31,
@@ -1955,7 +2017,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two sofa(s) in the room.",
+            "self_explanation_time_seconds": 7.406536331000098
         },
         {
             "doc_id": 32,
@@ -1984,7 +2048,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 32,
@@ -2013,7 +2077,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 9.427546611999787
         },
         {
             "doc_id": 33,
@@ -2042,7 +2108,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 33,
@@ -2071,7 +2137,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 5.812122523000198
         },
         {
             "doc_id": 34,
@@ -2100,7 +2168,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 34,
@@ -2129,7 +2197,9 @@
                 "pruned": false,
                 "prediction": "1",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two table(s) in this room.",
+            "self_explanation_time_seconds": 6.78966811500004
         },
         {
             "doc_id": 35,
@@ -2158,7 +2228,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 35,
@@ -2187,7 +2257,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 6.3781750269999975
         },
         {
             "doc_id": 36,
@@ -2216,7 +2288,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 36,
@@ -2245,7 +2317,9 @@
                 "pruned": false,
                 "prediction": "1",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 7.403831308999997
         },
         {
             "doc_id": 37,
@@ -2274,7 +2348,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 37,
@@ -2303,7 +2377,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in the room.",
+            "self_explanation_time_seconds": 8.192281974000252
         },
         {
             "doc_id": 38,
@@ -2332,7 +2408,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 38,
@@ -2361,7 +2437,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in the room.",
+            "self_explanation_time_seconds": 4.804817886999899
         },
         {
             "doc_id": 39,
@@ -2390,7 +2468,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 39,
@@ -2419,7 +2497,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 5.77420001199971
         },
         {
             "doc_id": 40,
@@ -2448,7 +2528,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 40,
@@ -2477,7 +2557,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two chairs in the room.",
+            "self_explanation_time_seconds": 5.568213396999909
         },
         {
             "doc_id": 41,
@@ -2506,7 +2588,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 41,
@@ -2535,7 +2617,9 @@
                 "pruned": false,
                 "prediction": "2",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "There are two chairs in this room.",
+            "self_explanation_time_seconds": 6.1020178509998
         },
         {
             "doc_id": 42,
@@ -2564,7 +2648,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 42,
@@ -2593,7 +2677,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 20 centimeters.",
+            "self_explanation_time_seconds": 7.617992700999821
         },
         {
             "doc_id": 43,
@@ -2622,7 +2708,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 43,
@@ -2651,7 +2737,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the bed is 20 centimeters.",
+            "self_explanation_time_seconds": 7.1251618430001145
         },
         {
             "doc_id": 44,
@@ -2680,7 +2768,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 44,
@@ -2709,7 +2797,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stove is 20 centimeters.",
+            "self_explanation_time_seconds": 9.008116483999856
         },
         {
             "doc_id": 45,
@@ -2738,7 +2828,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 45,
@@ -2767,7 +2857,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the table is 120 centimeters.",
+            "self_explanation_time_seconds": 7.098015294000106
         },
         {
             "doc_id": 46,
@@ -2796,7 +2888,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 46,
@@ -2825,7 +2917,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the fireplace is 100 cm.",
+            "self_explanation_time_seconds": 9.084810801999993
         },
         {
             "doc_id": 47,
@@ -2854,7 +2948,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 47,
@@ -2883,7 +2977,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 20 centimeters.",
+            "self_explanation_time_seconds": 5.804138057999808
         },
         {
             "doc_id": 48,
@@ -2912,7 +3008,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 48,
@@ -2941,7 +3037,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 20 centimeters.",
+            "self_explanation_time_seconds": 7.863741036999727
         },
         {
             "doc_id": 49,
@@ -2970,7 +3068,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 49,
@@ -2999,7 +3097,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the chair is 10 centimeters.",
+            "self_explanation_time_seconds": 5.790974042000016
         },
         {
             "doc_id": 50,
@@ -3028,7 +3128,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 50,
@@ -3057,7 +3157,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 20 centimeters.",
+            "self_explanation_time_seconds": 7.04665351299991
         },
         {
             "doc_id": 51,
@@ -3086,7 +3188,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 51,
@@ -3115,7 +3217,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the table is 120 centimeters.",
+            "self_explanation_time_seconds": 7.145656186999986
         },
         {
             "doc_id": 52,
@@ -3144,7 +3248,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 52,
@@ -3173,7 +3277,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.1
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the fireplace is 100 centimeters.",
+            "self_explanation_time_seconds": 7.639578038000309
         },
         {
             "doc_id": 53,
@@ -3202,7 +3308,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 53,
@@ -3231,7 +3337,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the washer is 20 centimeters.",
+            "self_explanation_time_seconds": 6.5918376530003115
         },
         {
             "doc_id": 54,
@@ -3260,7 +3368,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 54,
@@ -3289,7 +3397,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.2
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the bed is 100 centimeters.",
+            "self_explanation_time_seconds": 10.530129879000015
         },
         {
             "doc_id": 55,
@@ -3318,7 +3428,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 55,
@@ -3347,7 +3457,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stove is 20 centimeters.",
+            "self_explanation_time_seconds": 10.113712470999872
         },
         {
             "doc_id": 56,
@@ -3376,7 +3488,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 56,
@@ -3405,7 +3517,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the fireplace is 100 centimeters.",
+            "self_explanation_time_seconds": 6.136675765000291
         },
         {
             "doc_id": 57,
@@ -3434,7 +3548,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 57,
@@ -3463,7 +3577,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 10 centimeters.",
+            "self_explanation_time_seconds": 6.7610707540002295
         },
         {
             "doc_id": 58,
@@ -3492,7 +3608,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 58,
@@ -3521,7 +3637,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the chair is 20 centimeters.",
+            "self_explanation_time_seconds": 6.121870402999775
         },
         {
             "doc_id": 59,
@@ -3550,7 +3668,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 59,
@@ -3579,7 +3697,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 20 centimeters.",
+            "self_explanation_time_seconds": 7.65701806900006
         },
         {
             "doc_id": 60,
@@ -3608,7 +3728,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 60,
@@ -3637,7 +3757,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the television is 120 centimeters.",
+            "self_explanation_time_seconds": 7.404599026000142
         },
         {
             "doc_id": 61,
@@ -3666,7 +3788,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 61,
@@ -3695,7 +3817,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stool is 10 centimeters.",
+            "self_explanation_time_seconds": 6.417907452000236
         },
         {
             "doc_id": 62,
@@ -3724,7 +3848,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 62,
@@ -3753,7 +3877,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.9
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the refrigerator is 100 cm.",
+            "self_explanation_time_seconds": 6.016601649999757
         },
         {
             "doc_id": 63,
@@ -3782,7 +3908,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 63,
@@ -3811,7 +3937,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stove in the video is 120 centimeters.",
+            "self_explanation_time_seconds": 11.141170314000192
         },
         {
             "doc_id": 64,
@@ -3840,7 +3968,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 64,
@@ -3869,7 +3997,9 @@
                 "pruned": false,
                 "prediction": "Centimeter",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stool is measured in centimeters, as it spans from the floor to the top of the frame.",
+            "self_explanation_time_seconds": 10.433963232999758
         },
         {
             "doc_id": 65,
@@ -3898,7 +4028,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 65,
@@ -3927,7 +4057,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 20 centimeters.",
+            "self_explanation_time_seconds": 8.915681853000024
         },
         {
             "doc_id": 66,
@@ -3956,7 +4088,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 66,
@@ -3985,7 +4117,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stool is 20 centimeters.",
+            "self_explanation_time_seconds": 9.01216235999982
         },
         {
             "doc_id": 67,
@@ -4014,7 +4148,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 67,
@@ -4043,7 +4177,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.9
-            }
+            },
+            "self_explanation": "The longest dimension of the dishwasher is 100 cm, as indicated by the text 'length, width, or height' in one of the frames.",
+            "self_explanation_time_seconds": 9.567679038999813
         },
         {
             "doc_id": 68,
@@ -4072,7 +4208,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 68,
@@ -4101,7 +4237,9 @@
                 "pruned": false,
                 "prediction": "Longest dimension",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the bathtub is 10 centimeters in length.",
+            "self_explanation_time_seconds": 5.035827177000101
         },
         {
             "doc_id": 69,
@@ -4130,7 +4268,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 69,
@@ -4159,7 +4297,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the television is 10 centimeters.",
+            "self_explanation_time_seconds": 9.777872436000052
         },
         {
             "doc_id": 70,
@@ -4188,7 +4328,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 70,
@@ -4217,7 +4357,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.5
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the fireplace is 100 centimeters.",
+            "self_explanation_time_seconds": 7.135305749000054
         },
         {
             "doc_id": 71,
@@ -4246,7 +4388,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 71,
@@ -4275,7 +4417,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "The longest dimension of the toilet is 100 cm, as indicated by the visible scale reference in the video.",
+            "self_explanation_time_seconds": 6.333239525999943
         },
         {
             "doc_id": 72,
@@ -4304,7 +4448,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 72,
@@ -4333,7 +4477,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.9
-            }
+            },
+            "self_explanation": "The longest dimension of the dishwasher is 100 cm.",
+            "self_explanation_time_seconds": 6.628306687000077
         },
         {
             "doc_id": 73,
@@ -4362,7 +4508,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 73,
@@ -4391,7 +4537,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the sofa is 20 centimeters.",
+            "self_explanation_time_seconds": 7.732007896000141
         },
         {
             "doc_id": 74,
@@ -4420,7 +4568,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 74,
@@ -4449,7 +4597,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 100 centimeters.",
+            "self_explanation_time_seconds": 6.496292118999918
         },
         {
             "doc_id": 75,
@@ -4478,7 +4628,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 75,
@@ -4507,7 +4657,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.5
-            }
+            },
+            "self_explanation": "The length of the bathtub is 100 centimeters, as indicated by the text 'length, width, or height' in one of the frames.",
+            "self_explanation_time_seconds": 5.924186165000265
         },
         {
             "doc_id": 76,
@@ -4536,7 +4688,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 76,
@@ -4565,7 +4717,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television, measured in centimeters, is 100.",
+            "self_explanation_time_seconds": 5.6551384209997195
         },
         {
             "doc_id": 77,
@@ -4594,7 +4748,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 77,
@@ -4623,7 +4777,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.8
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the sofa is 120 centimeters.",
+            "self_explanation_time_seconds": 7.2099079989998245
         },
         {
             "doc_id": 78,
@@ -4652,7 +4808,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 78,
@@ -4681,7 +4837,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stove is 100 cm, as indicated by the text '100 cm' on a sign above the stove.",
+            "self_explanation_time_seconds": 6.044829897999989
         },
         {
             "doc_id": 79,
@@ -4710,7 +4868,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 79,
@@ -4739,7 +4897,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.6
-            }
+            },
+            "self_explanation": "The longest dimension of the washer is 100 cm.",
+            "self_explanation_time_seconds": 6.157056812000064
         },
         {
             "doc_id": 80,
@@ -4768,7 +4928,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 80,
@@ -4797,7 +4957,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.3
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 120 centimeters.",
+            "self_explanation_time_seconds": 6.340557675000127
         },
         {
             "doc_id": 81,
@@ -4826,7 +4988,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 81,
@@ -4855,7 +5017,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 20 centimeters.",
+            "self_explanation_time_seconds": 6.169046134999917
         },
         {
             "doc_id": 82,
@@ -4884,7 +5048,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 82,
@@ -4913,7 +5077,9 @@
                 "pruned": false,
                 "prediction": "Stone",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the fireplace is measured in centimeters and it is 120 cm.",
+            "self_explanation_time_seconds": 6.5073595680000835
         },
         {
             "doc_id": 83,
@@ -4942,7 +5108,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 83,
@@ -4971,7 +5137,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 10 centimeters.",
+            "self_explanation_time_seconds": 6.195192745999975
         },
         {
             "doc_id": 84,
@@ -5000,7 +5168,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 84,
@@ -5029,7 +5197,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.8
-            }
+            },
+            "self_explanation": "The longest dimension of the dishwasher is 100 cm, as indicated by the scale reference in the video.",
+            "self_explanation_time_seconds": 7.397225790999983
         },
         {
             "doc_id": 85,
@@ -5058,7 +5228,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 85,
@@ -5087,7 +5257,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 20 centimeters.",
+            "self_explanation_time_seconds": 7.095053466999616
         },
         {
             "doc_id": 86,
@@ -5116,7 +5288,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 86,
@@ -5145,7 +5317,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 10 centimeters.",
+            "self_explanation_time_seconds": 6.265001327999926
         },
         {
             "doc_id": 87,
@@ -5174,7 +5348,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 87,
@@ -5203,7 +5377,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 10 centimeters.",
+            "self_explanation_time_seconds": 8.361972053000045
         },
         {
             "doc_id": 88,
@@ -5232,7 +5408,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 88,
@@ -5261,7 +5437,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 10 centimeters.",
+            "self_explanation_time_seconds": 5.874056683000163
         },
         {
             "doc_id": 89,
@@ -5290,7 +5468,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 89,
@@ -5319,7 +5497,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 120 centimeters.",
+            "self_explanation_time_seconds": 6.111960333000297
         },
         {
             "doc_id": 90,
@@ -5348,7 +5528,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 90,
@@ -5377,7 +5557,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 10 centimeters.",
+            "self_explanation_time_seconds": 5.502159546999792
         },
         {
             "doc_id": 91,
@@ -5406,7 +5588,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 91,
@@ -5435,7 +5617,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 120 centimeters.",
+            "self_explanation_time_seconds": 5.52628537999999
         },
         {
             "doc_id": 92,
@@ -5464,7 +5648,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 92,
@@ -5493,7 +5677,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stool is 10 centimeters.",
+            "self_explanation_time_seconds": 6.737647554999967
         },
         {
             "doc_id": 93,
@@ -5522,7 +5708,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 93,
@@ -5551,7 +5737,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 1.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the television is 120 centimeters.",
+            "self_explanation_time_seconds": 8.74944664800023
         },
         {
             "doc_id": 94,
@@ -5580,7 +5768,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 94,
@@ -5609,7 +5797,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.4
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the table is 100 centimeters.",
+            "self_explanation_time_seconds": 7.1089373209997575
         },
         {
             "doc_id": 95,
@@ -5638,7 +5828,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 95,
@@ -5667,7 +5857,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the toilet is 100 centimeters.",
+            "self_explanation_time_seconds": 6.7384300819999225
         },
         {
             "doc_id": 96,
@@ -5696,7 +5888,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 96,
@@ -5725,7 +5917,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 10 centimeters.",
+            "self_explanation_time_seconds": 5.735452027000065
         },
         {
             "doc_id": 97,
@@ -5754,7 +5948,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 97,
@@ -5783,7 +5977,9 @@
                 "pruned": false,
                 "prediction": "10 cm",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stove is 10 cm, as indicated by the text '10 cm' on a sign in the kitchen.",
+            "self_explanation_time_seconds": 6.3531901179999295
         },
         {
             "doc_id": 98,
@@ -5812,7 +6008,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 98,
@@ -5841,7 +6037,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stool is 10 centimeters.",
+            "self_explanation_time_seconds": 8.659229256999879
         },
         {
             "doc_id": 99,
@@ -5870,7 +6068,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 99,
@@ -5899,7 +6097,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 20 centimeters.",
+            "self_explanation_time_seconds": 6.568493926999963
         },
         {
             "doc_id": 100,
@@ -5928,7 +6128,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 100,
@@ -5957,7 +6157,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.4
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 120 centimeters.",
+            "self_explanation_time_seconds": 7.025008666999838
         },
         {
             "doc_id": 101,
@@ -5986,7 +6188,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 101,
@@ -6015,7 +6217,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.7
-            }
+            },
+            "self_explanation": "The longest dimension of the dishwasher is 100 cm, as indicated by the text 'length, width, or height' in one of the frames.",
+            "self_explanation_time_seconds": 8.271066382999834
         },
         {
             "doc_id": 102,
@@ -6044,7 +6248,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 102,
@@ -6073,7 +6277,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the tv is 20 centimeters.",
+            "self_explanation_time_seconds": 8.225332058000276
         },
         {
             "doc_id": 103,
@@ -6102,7 +6308,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 103,
@@ -6131,7 +6337,9 @@
                 "pruned": false,
                 "prediction": "10 cm",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the dishwasher is 10 cm, as indicated by the text 'length, width, or height' in one of the frames.",
+            "self_explanation_time_seconds": 10.161138652999853
         },
         {
             "doc_id": 104,
@@ -6160,7 +6368,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 104,
@@ -6189,7 +6397,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.4
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the bed is 120 centimeters.",
+            "self_explanation_time_seconds": 8.50452944899962
         },
         {
             "doc_id": 105,
@@ -6218,7 +6428,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 105,
@@ -6247,7 +6457,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.7
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the sofa is 120 centimeters.",
+            "self_explanation_time_seconds": 7.485590628999944
         },
         {
             "doc_id": 106,
@@ -6276,7 +6488,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 106,
@@ -6305,7 +6517,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the chair is 100 cm, as indicated by the text 'length' in the video.",
+            "self_explanation_time_seconds": 6.150633995000135
         },
         {
             "doc_id": 107,
@@ -6334,7 +6548,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 107,
@@ -6363,7 +6577,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.7
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the television is 120 centimeters.",
+            "self_explanation_time_seconds": 5.859357115999956
         },
         {
             "doc_id": 108,
@@ -6392,7 +6608,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 108,
@@ -6421,7 +6637,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the washer is 20 centimeters.",
+            "self_explanation_time_seconds": 5.800756987999648
         },
         {
             "doc_id": 109,
@@ -6450,7 +6668,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 109,
@@ -6479,7 +6697,9 @@
                 "pruned": false,
                 "prediction": "Centimeters",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stool is 10 centimeters, as indicated by the text '10 cm' on the wall.",
+            "self_explanation_time_seconds": 7.4152886719998605
         },
         {
             "doc_id": 110,
@@ -6508,7 +6728,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 110,
@@ -6537,7 +6757,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 10 centimeters.",
+            "self_explanation_time_seconds": 6.380940466000084
         },
         {
             "doc_id": 111,
@@ -6566,7 +6788,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 111,
@@ -6595,7 +6817,9 @@
                 "pruned": false,
                 "prediction": "10 cm",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the washer is 10 cm.",
+            "self_explanation_time_seconds": 7.518146104000152
         },
         {
             "doc_id": 112,
@@ -6624,7 +6848,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 112,
@@ -6653,7 +6877,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the tv is 120 centimeters.",
+            "self_explanation_time_seconds": 7.2603088959999695
         },
         {
             "doc_id": 113,
@@ -6682,7 +6908,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 113,
@@ -6711,7 +6937,9 @@
                 "pruned": false,
                 "prediction": "10",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stool is 10 centimeters, as indicated by the text '10' on the white surface.",
+            "self_explanation_time_seconds": 7.789474691999658
         },
         {
             "doc_id": 114,
@@ -6740,7 +6968,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 114,
@@ -6769,7 +6997,9 @@
                 "pruned": false,
                 "prediction": "10 cm",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the stool is 10 cm, as indicated by the text '10 cm' on the right side of the frame.",
+            "self_explanation_time_seconds": 7.285978382999929
         },
         {
             "doc_id": 115,
@@ -6798,7 +7028,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 115,
@@ -6827,7 +7057,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.8
-            }
+            },
+            "self_explanation": "The longest dimension of the sofa is 120 centimeters.",
+            "self_explanation_time_seconds": 6.415480282999852
         },
         {
             "doc_id": 116,
@@ -6856,7 +7088,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 116,
@@ -6885,7 +7117,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.6
-            }
+            },
+            "self_explanation": "The length of the longest dimension (length, width, or height) of the table is 100 centimeters.",
+            "self_explanation_time_seconds": 7.368676783999945
         },
         {
             "doc_id": 117,
@@ -6914,7 +7148,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 117,
@@ -6943,7 +7177,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.5
-            }
+            },
+            "self_explanation": "The length of the bathtub is 100 centimeters, as indicated by the text '100 cm' on the poster.",
+            "self_explanation_time_seconds": 6.743585122999775
         },
         {
             "doc_id": 118,
@@ -6972,7 +7208,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 118,
@@ -7001,7 +7237,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.9
-            }
+            },
+            "self_explanation": "The longest dimension of the tv is 120 centimeters.",
+            "self_explanation_time_seconds": 4.8213122580000345
         },
         {
             "doc_id": 119,
@@ -7030,7 +7268,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 119,
@@ -7059,7 +7297,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the toilet is 100 cm, as indicated by the video.",
+            "self_explanation_time_seconds": 6.32289126600017
         },
         {
             "doc_id": 120,
@@ -7088,7 +7328,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 120,
@@ -7117,7 +7357,9 @@
                 "pruned": false,
                 "prediction": "20",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the bathtub is 20 centimeters.",
+            "self_explanation_time_seconds": 5.220218351999847
         },
         {
             "doc_id": 121,
@@ -7146,7 +7388,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 121,
@@ -7175,7 +7417,9 @@
                 "pruned": false,
                 "prediction": "120",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the television is 120 centimeters.",
+            "self_explanation_time_seconds": 6.9036841019997155
         },
         {
             "doc_id": 122,
@@ -7204,7 +7448,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 122,
@@ -7233,7 +7477,9 @@
                 "pruned": false,
                 "prediction": "100 cm",
                 "MRA:.5:.95:.05": 0.0
-            }
+            },
+            "self_explanation": "The longest dimension of the toilet is 100 cm, as indicated by the text '100 cm' on the poster.",
+            "self_explanation_time_seconds": 4.988950751000175
         },
         {
             "doc_id": 123,
@@ -7262,7 +7508,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 123,
@@ -7291,7 +7537,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.3
-            }
+            },
+            "self_explanation": "The longest dimension of the table is 100 centimeters.",
+            "self_explanation_time_seconds": 5.0573929519996454
         },
         {
             "doc_id": 124,
@@ -7320,7 +7568,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 124,
@@ -7349,7 +7597,9 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.5
-            }
+            },
+            "self_explanation": "The longest dimension of the bathtub is 100 centimeters, as indicated by the text on the wall.",
+            "self_explanation_time_seconds": 5.791011525999693
         },
         {
             "doc_id": 125,
@@ -7378,7 +7628,7 @@
                         "video"
                     ],
                     "stopping_criteria": [
-                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7fa564598910>"
+                        "<llava.mm_utils.KeywordsStoppingCriteria object at 0x7b431cf43430>"
                     ]
                 },
                 125,
@@ -7407,8 +7657,10 @@
                 "pruned": false,
                 "prediction": "100",
                 "MRA:.5:.95:.05": 0.6
-            }
+            },
+            "self_explanation": "The longest dimension of the washer is 100 centimeters.",
+            "self_explanation_time_seconds": 5.027325051000389
         }
     ],
-    "time": "1212_1425"
+    "time": "1214_1203"
 }
