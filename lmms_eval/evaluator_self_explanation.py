@@ -15,8 +15,6 @@ from datasets import Image, Sequence
 from loguru import logger as eval_logger
 from tqdm import tqdm
 
-from generate_self_explanation import EXPLANATION_PROMPT, EXPLANATION_TASK_HINTS
-
 import lmms_eval.api
 import lmms_eval.api.metrics
 import lmms_eval.api.registry
@@ -45,6 +43,19 @@ from lmms_eval.utils import (
     run_task_tests,
     simple_parse_args_string,
 )
+
+
+EXPLANATION_GENERIC_HINT = """The earlier instruction to answer with only a number, option letter, word, or short phrase applied only to your previous answer. For this follow-up, give an explanation instead.
+Describe the objects, locations, and spatial relationships you can actually see in the video frames, and connect those observations to your previous answer.
+Explicitly state any uncertainty or assumptions. If the visible evidence does not support your previous answer, say so rather than inventing observations or measurements to justify it.
+Do not simply repeat your previous answer or give generic instructions for solving the task."""
+
+EXPLANATION_TASK_HINTS = {
+    "object_counting": "Identify the distinct objects and their locations that support the count. Explain how you distinguish different objects from repeated views of the same object across frames.",
+    "object_size_estimation": "Identify the object and dimension being estimated. Describe any visible scale references and distinguish a rough estimate from a measurement; say if no reliable scale reference is visible.",
+    "object_abs_distance": "Identify the objects whose distance is being estimated. Describe their relative positions and any visible scale references; say if the frames do not provide a reliable distance estimate.",
+    "room_size_estimation": "Describe the visible room boundaries and any scale references used for the size estimate. State assumptions about boundaries or areas that are not visible.",
+}
 
 
 @positional_deprecated
@@ -506,8 +517,7 @@ def evaluate(
             question = doc["question"]
             if doc.get("options"):
                 question += "\nOptions:\n" + "\n".join(doc["options"])
-            # Reuse the existing generic guidance after its sentence-count line.
-            task_hint = EXPLANATION_TASK_HINTS.get(doc.get("question_type"), EXPLANATION_PROMPT.split("\n", 1)[1])
+            task_hint = EXPLANATION_TASK_HINTS.get(doc.get("question_type"), EXPLANATION_GENERIC_HINT)
             prompt = (
                 f"<image>\nQuestion about the video: {question}\n"
                 f"Your earlier answer: {baseline_request.resps[0]}\n\n"
