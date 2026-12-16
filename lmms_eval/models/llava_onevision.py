@@ -22,6 +22,13 @@ from lmms_eval import utils
 from lmms_eval.api.instance import Instance
 from lmms_eval.api.model import lmms
 from lmms_eval.api.registry import register_model
+from lmms_eval.models.model_utils.cogmap import (
+    COGMAP_GRID_SIZE,
+    COGMAP_PROMPT_VERSION,
+    build_cogmap_answer_prompt,
+    build_cogmap_prompt,
+    extract_categories_of_interest,
+)
 from lmms_eval.models.model_utils.load_video import read_video_pyav
 
 # Suppress warnings
@@ -86,11 +93,20 @@ class Llava_OneVision(lmms):
         mm_spatial_pool_mode: Optional[str] = "bilinear",
         token_strategy: Optional[str] = "single",  # could be "single" or "multiple", "multiple" denotes adding multiple <image> tokens for each frame
         video_decode_backend: str = "decord",
+        use_cogmap: bool = False,
+        cogmap_max_new_tokens: int = 512,  # Implementation budget, not a paper hyperparameter.
         **kwargs,
     ) -> None:
         super().__init__()
         # Do not use kwargs for now
         assert kwargs == {}, f"Unexpected kwargs: {kwargs}"
+        if not isinstance(use_cogmap, bool):
+            raise ValueError("use_cogmap must be a boolean")
+        if isinstance(cogmap_max_new_tokens, bool) or not isinstance(cogmap_max_new_tokens, int) or cogmap_max_new_tokens <= 0:
+            raise ValueError("cogmap_max_new_tokens must be a positive integer")
+        self.use_cogmap = use_cogmap
+        self.cogmap_max_new_tokens = cogmap_max_new_tokens
+        self.cogmap_cache = {}
 
         accelerator_kwargs = InitProcessGroupKwargs(timeout=timedelta(weeks=52))
         accelerator = Accelerator(kwargs_handlers=[accelerator_kwargs])
@@ -385,6 +401,54 @@ class Llava_OneVision(lmms):
         spare_frames = vr.get_batch(frame_idx).asnumpy()
         return spare_frames  # (frames, height, width, channels)
 
+    def _get_cognitive_map(self, doc, visual, image_tensor, placeholder_count):
+        """Generate once per video/category set, reusing the sampled video tensor."""
+        if image_tensor is None or len(image_tensor) == 0:
+            raise RuntimeError("Cognitive Map generation requires decoded video frames")
+        if not visual or len(visual) != 1 or not isinstance(visual[0], str):
+            raise RuntimeError("Cognitive Map generation requires one VSI-Bench video path")
+        categories = extract_categories_of_interest(doc)
+        cache_key = (visual[0], tuple(categories), COGMAP_GRID_SIZE, self.max_frames_num, COGMAP_PROMPT_VERSION)
+        if cache_key in self.cogmap_cache:
+            return self.cogmap_cache[cache_key]
+
+        question = " ".join([DEFAULT_IMAGE_TOKEN] * placeholder_count) + "\n" + build_cogmap_prompt(categories)
+        if "llama_3" in self.conv_template:
+            conv = copy.deepcopy(conv_templates[self.conv_template])
+        else:
+            conv = conv_templates[self.conv_template].copy()
+        conv.append_message(conv.roles[0], question)
+        conv.append_message(conv.roles[1], None)
+        prompt = conv.get_prompt()
+        input_ids_list = [tokenizer_image_token(prompt, self.tokenizer, IMAGE_TOKEN_INDEX, return_tensors="pt")]
+        pad_token_id = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.tokenizer.eos_token_id
+        input_ids = self.pad_sequence(input_ids_list, batch_first=True, padding_value=pad_token_id).to(self.device)
+        attention_mask = input_ids.ne(pad_token_id).to(self.device)
+        stop_str = conv.sep if conv.sep_style != SeparatorStyle.TWO else conv.sep2
+        stopping_criteria = KeywordsStoppingCriteria([stop_str], self.tokenizer, input_ids)
+        self._config.mm_spatial_pool_stride = self.mm_spatial_pool_stride
+        self._config.mm_spatial_pool_mode = self.mm_spatial_pool_mode
+        # This independent budget must not inherit VSI-Bench's 16-token answer limit.
+        map_kwargs = {
+            "max_new_tokens": self.cogmap_max_new_tokens,
+            "temperature": 0,
+            "do_sample": False,
+            "num_beams": 1,
+            "top_p": 1.0,
+            "modalities": ["video"],
+            "stopping_criteria": [stopping_criteria],
+        }
+        try:
+            with torch.inference_mode():
+                output = self.model.generate(input_ids, attention_mask=attention_mask, pad_token_id=pad_token_id, images=image_tensor, use_cache=self.use_cache, **map_kwargs)
+            cogmap = self.tokenizer.batch_decode(output, skip_special_tokens=True)[0]
+        except Exception as exc:
+            raise RuntimeError(f"Cognitive Map generation failed for video {visual[0]!r}") from exc
+        if not isinstance(cogmap, str) or not cogmap.strip():
+            raise RuntimeError(f"Cognitive Map generation returned empty text for video {visual[0]!r}")
+        self.cogmap_cache[cache_key] = cogmap
+        return cogmap
+
     def generate_until(self, requests: List[Instance]) -> List[str]:
         res = []
 
@@ -412,12 +476,14 @@ class Llava_OneVision(lmms):
             batched_contexts, all_gen_kwargs, batched_doc_to_visual, batched_doc_id, batched_task, batched_split = zip(*chunk)
             task = batched_task[0]
             split = batched_split[0]
+            doc = self.task_dict[task][split][batched_doc_id[0]]
+            use_cogmap = self.use_cogmap and doc.get("question_type") == "object_rel_distance"
             batched_visuals = [batched_doc_to_visual[0](self.task_dict[task][split][ids]) for ids in batched_doc_id]  # [B, N]
             assert len(batched_visuals) == 1
 
             # we assume all gen kwargs in the batch are the same
             # this is safe to assume because the `grouper` object ensures it.
-            gen_kwargs = all_gen_kwargs[0]
+            gen_kwargs = copy.deepcopy(all_gen_kwargs[0])
             if "until" in gen_kwargs:
                 gen_kwargs.pop("until")
 
@@ -469,11 +535,20 @@ class Llava_OneVision(lmms):
                             frames = self._image_processor.preprocess(frames, return_tensors="pt")["pixel_values"].half().cuda()
                             image_tensor.append(frames)
                         except Exception as e:
+                            if use_cogmap:
+                                raise RuntimeError("Cognitive Map inference failed to decode the video") from e
                             eval_logger.error(f"Error {e} in loading video")
                             image_tensor = None
 
                         task_type = "video"
                         placeholder_count = len(frames) if self.token_strategy == "multiple" else 1
+
+                answer_context = context
+                if use_cogmap:
+                    if task_type != "video":
+                        raise RuntimeError("Cognitive Map inference requires video input")
+                    cogmap = self._get_cognitive_map(doc, visual, image_tensor, placeholder_count)
+                    answer_context = build_cogmap_answer_prompt(cogmap, context)
 
                 if image_tensor is not None and len(image_tensor) != 0 and DEFAULT_IMAGE_TOKEN not in context:
                     """
@@ -489,9 +564,9 @@ class Llava_OneVision(lmms):
                     # image_tokens = [DEFAULT_IMAGE_TOKEN] * placeholder_count if self.token_strategy == "multiple" else [DEFAULT_IMAGE_TOKEN]
                     image_tokens = [DEFAULT_IMAGE_TOKEN] * placeholder_count
                     image_tokens = " ".join(image_tokens)
-                    question = image_tokens + "\n" + context
+                    question = image_tokens + "\n" + answer_context
                 else:
-                    question = context
+                    question = answer_context
 
                 # This is much safer for llama3, as we now have some object type in it
                 if "llama_3" in self.conv_template:

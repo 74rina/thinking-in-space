@@ -1,0 +1,69 @@
+"""Cognitive Maps.
+
+The prompt and Relative Distance template follow the reference implementation in
+the repository's cogmap branch. Maps remain model-generated text, not parsed JSON.
+"""
+
+import re
+
+
+COGMAP_GRID_SIZE = 10
+COGMAP_PROMPT_VERSION = "appendix-b4-v1"
+
+OBJ_REL_DISTANCE_TEMPLATE = (
+    "Measuring from the closest point of each object, which of these objects "
+    "({choice_a}, {choice_b}, {choice_c}, {choice_d}) is the closest to the {category}?"
+)
+
+_CATEGORY_FIELDS = ("choice_a", "choice_b", "choice_c", "choice_d", "category")
+_distance_pattern = re.escape(OBJ_REL_DISTANCE_TEMPLATE)
+for _field in _CATEGORY_FIELDS:
+    _capture = r".+?" if _field == "category" else r"[^,]+?"
+    _distance_pattern = _distance_pattern.replace(re.escape("{" + _field + "}"), "(?P<" + _field + ">" + _capture + ")")
+# Accept formatting whitespace without stripping punctuation inside object names.
+_distance_pattern = _distance_pattern.replace(r"\ ", r"\s+").replace(r",\s+", r",\s*")
+_DISTANCE_PATTERN = re.compile(_distance_pattern)
+
+COGMAP_PROMPT_TEMPLATE = """[Task]
+This video captures an indoor scene. Your objective is to identify specific objects within the video, understand the spatial arrangement of the scene, and estimate the center point of each object, assuming the entire scene is represented by a 10x10 grid.
+
+[Rule]
+1. We provide the categories to care about in this scene: {categories_of_interest}. Focus ONLY on these categories.
+2. Estimate the center location of each instance within the provided categories, assuming the entire scene is represented by a 10x10 grid.
+3. If a category contains multiple instances, include all of them.
+4. Each object's estimated location should accurately reflect its real position in the scene, preserving the relative spatial relationships among all objects.
+
+[Output]
+Present the estimated center locations for each object as a list within a dictionary.
+STRICTLY follow this JSON format:
+{{"category name": [(x_1, y_1), ...], ...}}"""
+
+
+def extract_categories_of_interest(doc):
+    """Read the four candidates and reference object, never ground truth.
+
+    Keep their spelling and first-occurrence order, removing exact duplicates.
+    A malformed supported question is an error, not a baseline fallback.
+    """
+    if doc.get("question_type") != "object_rel_distance":
+        raise ValueError("Cognitive Maps support only object_rel_distance questions")
+    match = _DISTANCE_PATTERN.fullmatch(doc["question"].strip())
+    if match is None:
+        raise ValueError("Cannot extract Cognitive Map categories from the VSI-Bench Relative Distance question")
+    categories = [match.group(field).strip() for field in _CATEGORY_FIELDS]
+    if any(not category for category in categories):
+        raise ValueError("Cognitive Map categories must be nonempty")
+    return list(dict.fromkeys(categories))
+
+
+def build_cogmap_prompt(categories):
+    return COGMAP_PROMPT_TEMPLATE.format(categories_of_interest=list(categories))
+
+
+def build_cogmap_answer_prompt(cogmap, context):
+    # Keep the entire existing question, options, and answer-format instruction.
+    return (
+        f"[Predicted Cognitive Map]\n{cogmap}\n\n"
+        "According to the original video and the predicted objects' center locations, answer the following question:\n\n"
+        f"{context}"
+    )

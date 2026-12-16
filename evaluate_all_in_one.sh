@@ -3,6 +3,15 @@
 set -e
 
 ENABLE_SELF_EXPLANATION="${ENABLE_SELF_EXPLANATION:-false}"
+ENABLE_COGMAP="${ENABLE_COGMAP:-false}"
+case "$ENABLE_COGMAP" in
+    true|false) ;;
+    *)
+        echo "ENABLE_COGMAP must be true or false (got: $ENABLE_COGMAP)." >&2
+        exit 1
+        ;;
+esac
+
 if [[ "$ENABLE_SELF_EXPLANATION" == "true" ]]; then
     inference_module=lmms_eval.evaluator_self_explanation
 else
@@ -58,6 +67,19 @@ done
 
 if [ "$models" = "all" ]; then
     IFS=',' read -r -a models <<<"$available_models"
+fi
+
+# Validate the complete selection before launching any evaluation.
+if [[ "$ENABLE_COGMAP" == "true" ]]; then
+    for model in "${models[@]}"; do
+        case "$model" in
+            llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_72b_ov_32f) ;;
+            *)
+                echo "ENABLE_COGMAP=true is supported only for LLaVA-OneVision; unsupported model: $model" >&2
+                exit 1
+                ;;
+        esac
+    done
 fi
 
 for model in "${models[@]}"; do
@@ -143,6 +165,10 @@ for model in "${models[@]}"; do
         exit -1
         ;;
     esac
+
+    if [[ "$ENABLE_COGMAP" == "true" && "$model_family" == "llava_onevision" ]]; then
+        model_args="${model_args},use_cogmap=true"
+    fi
 
     if [ "$launcher" = "python" ]; then
         export LMMS_EVAL_LAUNCHER="python"
