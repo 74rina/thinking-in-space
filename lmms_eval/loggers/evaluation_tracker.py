@@ -136,6 +136,9 @@ class EvaluationTracker:
             gated (bool): Whether to gate the repository.
         """
         self.general_config_tracker = GeneralConfigTracker()
+        # Both outputs belong to one run. Sample saving must not depend on a
+        # successful aggregated-result serialization to establish its filename.
+        self.date_id = datetime.now().isoformat().replace(":", "-")
 
         self.output_path = output_path
         self.push_results_to_hub = push_results_to_hub
@@ -205,9 +208,10 @@ class EvaluationTracker:
                 path = path.joinpath(self.general_config_tracker.model_name_sanitized)
                 path.mkdir(parents=True, exist_ok=True)
 
-                self.date_id = datetime.now().isoformat().replace(":", "-")
                 file_results_aggregated = path.joinpath(f"results_{self.date_id}.json")
-                file_results_aggregated.open("w", encoding="utf-8").write(dumped)
+                with file_results_aggregated.open("w", encoding="utf-8") as stream:
+                    stream.write(dumped)
+                eval_logger.info(f"Saved aggregated results to {file_results_aggregated}")
 
                 if self.api and self.push_results_to_hub:
                     repo_id = self.results_repo if self.public_repo else self.results_repo_private
@@ -286,6 +290,9 @@ class EvaluationTracker:
 
                     with open(file_results_samples, "a", encoding="utf-8") as f:
                         f.write(sample_dump)
+
+                if samples:
+                    eval_logger.info(f"Saved sample results to {file_results_samples}")
 
                 if self.api and self.push_samples_to_hub:
                     repo_id = self.details_repo if self.public_repo else self.details_repo_private

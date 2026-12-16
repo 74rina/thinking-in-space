@@ -25,6 +25,7 @@ from typing import (
     Union,
 )
 
+import numpy as np
 import yaml
 
 warnings.simplefilter("ignore", category=DeprecationWarning)
