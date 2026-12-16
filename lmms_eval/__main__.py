@@ -536,19 +536,27 @@ def cli_evaluate_single(args: Union[argparse.Namespace, None] = None) -> None:
 
         if args.output_path:
             args.output_path.mkdir(parents=True, exist_ok=True)
-            result_file_path = path.joinpath("results.json")
-            if result_file_path.exists():
-                eval_logger.warning(f"Output file {result_file_path} already exists and will be overwritten.")
+            if "performance" in results:
+                # Reuse the tracker for measured runs, including profiler-only runs.
+                # simple_evaluate has aligned its output path with this experiment.
+                evaluation_tracker.save_results_aggregated(results=results, samples=samples)
+                if args.log_samples:
+                    for task_name, task_samples in samples.items():
+                        evaluation_tracker.save_results_samples(task_name=task_name, samples=task_samples)
+            else:
+                result_file_path = path.joinpath("results.json")
+                if result_file_path.exists():
+                    eval_logger.warning(f"Output file {result_file_path} already exists and will be overwritten.")
 
-            result_file_path.open("w").write(dumped)
-            if args.log_samples:
-                for task_name, config in results["configs"].items():
-                    filename = args.output_path.joinpath(f"{task_name}.json")
-                    # Structure the data with 'args' and 'logs' keys
-                    data_to_dump = {"args": vars(args), "model_configs": config, "logs": sorted(samples[task_name], key=lambda x: x["doc_id"]), "time": datetime_str}
-                    samples_dumped = json.dumps(data_to_dump, indent=4, default=_handle_non_serializable, ensure_ascii=False)
-                    filename.open("w", encoding="utf-8").write(samples_dumped)
-                    eval_logger.info(f"Saved samples to {filename}")
+                result_file_path.open("w").write(dumped)
+                if args.log_samples:
+                    for task_name, config in results["configs"].items():
+                        filename = args.output_path.joinpath(f"{task_name}.json")
+                        # Structure the data with 'args' and 'logs' keys
+                        data_to_dump = {"args": vars(args), "model_configs": config, "logs": sorted(samples[task_name], key=lambda x: x["doc_id"]), "time": datetime_str}
+                        samples_dumped = json.dumps(data_to_dump, indent=4, default=_handle_non_serializable, ensure_ascii=False)
+                        filename.open("w", encoding="utf-8").write(samples_dumped)
+                        eval_logger.info(f"Saved samples to {filename}")
 
         return results, samples
     return None, None

@@ -4,6 +4,7 @@ import logging
 import math
 import re
 import warnings
+from contextlib import nullcontext
 from datetime import timedelta
 from typing import List, Optional, Tuple, Union
 
@@ -22,6 +23,7 @@ from lmms_eval import utils
 from lmms_eval.api.instance import Instance
 from lmms_eval.api.model import lmms
 from lmms_eval.api.registry import register_model
+from lmms_eval.performance import PerformanceRecorder
 from lmms_eval.models.model_utils.cogmap import (
     COGMAP_GRID_SIZE,
     COGMAP_PROMPT_VERSION,
@@ -95,6 +97,9 @@ class Llava_OneVision(lmms):
         video_decode_backend: str = "decord",
         use_cogmap: bool = False,
         cogmap_max_new_tokens: int = 512,  # Implementation budget, not a paper hyperparameter.
+        enable_performance_metrics: bool = False,
+        enable_profiler: bool = False,
+        profiler_max_samples: int = 3,
         **kwargs,
     ) -> None:
         super().__init__()
@@ -107,9 +112,19 @@ class Llava_OneVision(lmms):
         self.use_cogmap = use_cogmap
         self.cogmap_max_new_tokens = cogmap_max_new_tokens
         self.cogmap_cache = {}
+        if not isinstance(enable_performance_metrics, bool) or not isinstance(enable_profiler, bool):
+            raise ValueError("enable_performance_metrics and enable_profiler must be booleans")
+        if isinstance(profiler_max_samples, bool) or not isinstance(profiler_max_samples, int) or profiler_max_samples <= 0:
+            raise ValueError("profiler_max_samples must be a positive integer")
+        self.enable_performance_metrics = enable_performance_metrics
+        self.enable_profiler = enable_profiler
+        self.profiler_max_samples = profiler_max_samples
+        self.performance_recorder = None
 
         accelerator_kwargs = InitProcessGroupKwargs(timeout=timedelta(weeks=52))
         accelerator = Accelerator(kwargs_handlers=[accelerator_kwargs])
+        if (enable_performance_metrics or enable_profiler) and accelerator.num_processes != 1:
+            raise ValueError("Performance measurement and profiling support only a single process and GPU")
         if accelerator.num_processes > 1:
             self._device = torch.device(f"cuda:{accelerator.local_process_index}")
             self.device_map = f"cuda:{accelerator.local_process_index}"
@@ -206,6 +221,15 @@ class Llava_OneVision(lmms):
             self.model.to(self._device)
             self._rank = 0
             self._world_size = 1
+
+        if enable_performance_metrics or enable_profiler:
+            self.performance_recorder = PerformanceRecorder(
+                enable_metrics=enable_performance_metrics,
+                enable_profiler=enable_profiler,
+                max_samples=profiler_max_samples,
+                device=self.device,
+            )
+            self.performance_recorder.validate_model(self.model)
 
     @property
     def config(self):
@@ -401,16 +425,19 @@ class Llava_OneVision(lmms):
         spare_frames = vr.get_batch(frame_idx).asnumpy()
         return spare_frames  # (frames, height, width, channels)
 
-    def _get_cognitive_map(self, doc, visual, image_tensor, placeholder_count):
+    def _get_cognitive_map(self, doc, visual, image_tensor, placeholder_count, measurement=None):
         """Generate once per video/category set, reusing the sampled video tensor."""
         if image_tensor is None or len(image_tensor) == 0:
             raise RuntimeError("Cognitive Map generation requires decoded video frames")
         if not visual or len(visual) != 1 or not isinstance(visual[0], str):
             raise RuntimeError("Cognitive Map generation requires one VSI-Bench video path")
-        categories = extract_categories_of_interest(doc)
-        cache_key = (visual[0], tuple(categories), COGMAP_GRID_SIZE, self.max_frames_num, COGMAP_PROMPT_VERSION)
-        if cache_key in self.cogmap_cache:
-            return self.cogmap_cache[cache_key]
+        with measurement.phase("cogmap_cache_lookup") if measurement else nullcontext():
+            categories = extract_categories_of_interest(doc)
+            cache_key = (visual[0], tuple(categories), COGMAP_GRID_SIZE, self.max_frames_num, COGMAP_PROMPT_VERSION)
+            if cache_key in self.cogmap_cache:
+                if measurement:
+                    measurement.mark_map_cache_hit()
+                return self.cogmap_cache[cache_key]
 
         question = " ".join([DEFAULT_IMAGE_TOKEN] * placeholder_count) + "\n" + build_cogmap_prompt(categories)
         if "llama_3" in self.conv_template:
@@ -440,7 +467,13 @@ class Llava_OneVision(lmms):
         }
         try:
             with torch.inference_mode():
-                output = self.model.generate(input_ids, attention_mask=attention_mask, pad_token_id=pad_token_id, images=image_tensor, use_cache=self.use_cache, **map_kwargs)
+                if measurement:
+                    output = measurement.generate(
+                        "map", self.model.generate, generation_args=(input_ids,),
+                        generation_kwargs=dict(attention_mask=attention_mask, pad_token_id=pad_token_id, images=image_tensor, use_cache=self.use_cache, **map_kwargs),
+                    )
+                else:
+                    output = self.model.generate(input_ids, attention_mask=attention_mask, pad_token_id=pad_token_id, images=image_tensor, use_cache=self.use_cache, **map_kwargs)
             cogmap = self.tokenizer.batch_decode(output, skip_special_tokens=True)[0]
         except Exception as exc:
             raise RuntimeError(f"Cognitive Map generation failed for video {visual[0]!r}") from exc
@@ -478,161 +511,177 @@ class Llava_OneVision(lmms):
             split = batched_split[0]
             doc = self.task_dict[task][split][batched_doc_id[0]]
             use_cogmap = self.use_cogmap and doc.get("question_type") == "object_rel_distance"
-            batched_visuals = [batched_doc_to_visual[0](self.task_dict[task][split][ids]) for ids in batched_doc_id]  # [B, N]
-            assert len(batched_visuals) == 1
+            recorder = self.performance_recorder
+            sample_scope = recorder.sample(
+                task=task, split=split, doc_id=batched_doc_id[0],
+                question_type=doc.get("question_type"), cogmap_applied=use_cogmap,
+                request_context=batched_contexts[0],
+            ) if recorder else nullcontext()
+            with sample_scope as measurement:
+                with measurement.phase("video_preprocessing") if measurement else nullcontext():
+                    batched_visuals = [batched_doc_to_visual[0](self.task_dict[task][split][ids]) for ids in batched_doc_id]  # [B, N]
+                assert len(batched_visuals) == 1
 
-            # we assume all gen kwargs in the batch are the same
-            # this is safe to assume because the `grouper` object ensures it.
-            gen_kwargs = copy.deepcopy(all_gen_kwargs[0])
-            if "until" in gen_kwargs:
-                gen_kwargs.pop("until")
+                # we assume all gen kwargs in the batch are the same
+                # this is safe to assume because the `grouper` object ensures it.
+                gen_kwargs = copy.deepcopy(all_gen_kwargs[0])
+                if "until" in gen_kwargs:
+                    gen_kwargs.pop("until")
 
-            question_input = []
+                question_input = []
 
-            for visual, context in zip(batched_visuals, batched_contexts):
-                if visual is None or visual == []:  # for text-only tasks.
-                    visual = None
-                    task_type = "text"
-                    placeholder_count = 0
-                    image_tensor = None
-                else:
-                    if len(visual) > 1 or "image_aspect_ratio" not in self._config.__dict__:  # for multi image case, we treat per image aspect ratio as "pad" by default.
-                        self._config.image_aspect_ratio = getattr(gen_kwargs, "image_aspect_ratio", "pad")
-                        eval_logger.info(f"In Multi-Image setting, image aspect ratio: {self._config.image_aspect_ratio}")
-
-                    if "task_type" in metadata and metadata["task_type"] == "video" and "sample_frames" in metadata:  # overwrite logic for video task with multiple static image frames
-                        assert type(visual) == list, "sample_frames must be specified for video task"
-                        sample_indices = np.linspace(0, len(visual) - 1, metadata["sample_frames"], dtype=int)
-                        visual = [visual[i] for i in sample_indices]
-                        assert len(visual) == metadata["sample_frames"]
-
-                        image_tensor = process_images(visual, self._image_processor, self._config)
-                        if type(image_tensor) is list:
-                            image_tensor = [_image.to(dtype=torch.float16, device=self.device) for _image in image_tensor]
-                        else:
-                            image_tensor = image_tensor.to(dtype=torch.float16, device=self.device)
-
-                        task_type = "video"
-                        placeholder_count = 1
-
-                    elif type(visual[0]) == PIL.Image.Image:  # For image, multi-image tasks
-                        image_tensor = process_images(visual, self._image_processor, self._config)
-                        if type(image_tensor) is list:
-                            image_tensor = [_image.to(dtype=torch.float16, device=self.device) for _image in image_tensor]
-                        else:
-                            image_tensor = image_tensor.to(dtype=torch.float16, device=self.device)
-
-                        task_type = "image"
-                        placeholder_count = len(visual) if isinstance(visual, list) else 1
-
-                    elif type(visual[0]) == str:  # For video task
-                        image_tensor = []
-                        try:
-                            if self.video_decode_backend == "decord":
-                                frames = self.load_video(visual, self.max_frames_num)
-                            elif self.video_decode_backend == "pyav":
-                                frames = read_video_pyav(visual[0], num_frm=self.max_frames_num)
-                            frames = self._image_processor.preprocess(frames, return_tensors="pt")["pixel_values"].half().cuda()
-                            image_tensor.append(frames)
-                        except Exception as e:
-                            if use_cogmap:
-                                raise RuntimeError("Cognitive Map inference failed to decode the video") from e
-                            eval_logger.error(f"Error {e} in loading video")
+                for visual, context in zip(batched_visuals, batched_contexts):
+                    with measurement.phase("video_preprocessing") if measurement else nullcontext():
+                        if visual is None or visual == []:  # for text-only tasks.
+                            visual = None
+                            task_type = "text"
+                            placeholder_count = 0
                             image_tensor = None
+                        else:
+                            if len(visual) > 1 or "image_aspect_ratio" not in self._config.__dict__:  # for multi image case, we treat per image aspect ratio as "pad" by default.
+                                self._config.image_aspect_ratio = getattr(gen_kwargs, "image_aspect_ratio", "pad")
+                                eval_logger.info(f"In Multi-Image setting, image aspect ratio: {self._config.image_aspect_ratio}")
 
-                        task_type = "video"
-                        placeholder_count = len(frames) if self.token_strategy == "multiple" else 1
+                            if "task_type" in metadata and metadata["task_type"] == "video" and "sample_frames" in metadata:  # overwrite logic for video task with multiple static image frames
+                                assert type(visual) == list, "sample_frames must be specified for video task"
+                                sample_indices = np.linspace(0, len(visual) - 1, metadata["sample_frames"], dtype=int)
+                                visual = [visual[i] for i in sample_indices]
+                                assert len(visual) == metadata["sample_frames"]
 
-                answer_context = context
-                if use_cogmap:
-                    if task_type != "video":
-                        raise RuntimeError("Cognitive Map inference requires video input")
-                    cogmap = self._get_cognitive_map(doc, visual, image_tensor, placeholder_count)
-                    answer_context = build_cogmap_answer_prompt(cogmap, context)
+                                image_tensor = process_images(visual, self._image_processor, self._config)
+                                if type(image_tensor) is list:
+                                    image_tensor = [_image.to(dtype=torch.float16, device=self.device) for _image in image_tensor]
+                                else:
+                                    image_tensor = image_tensor.to(dtype=torch.float16, device=self.device)
 
-                if image_tensor is not None and len(image_tensor) != 0 and DEFAULT_IMAGE_TOKEN not in context:
-                    """
-                    Three senarios:
-                    1. No image, and there for, no image token should be added.
-                    2. image token is already specified in the context, so we don't need to add it.
-                    3. image token is not specified in the context and there is image inputs, so we need to add it. In this case, we add the image token at the beginning of the context and add a new line.
-                    4. For video tasks, we could add a <image> token or multiple <image> tokens for each frame in the context. This depends on the training strategy and should balance in test to decide which is better
-                    """
-                    # if task_type == "image": # indeed in multi-image case, not the video in frames.
-                    #     image_tokens = [DEFAULT_IMAGE_TOKEN] * placeholder_count if isinstance(visual, list) else [DEFAULT_IMAGE_TOKEN]
-                    # elif task_type == "video":
-                    # image_tokens = [DEFAULT_IMAGE_TOKEN] * placeholder_count if self.token_strategy == "multiple" else [DEFAULT_IMAGE_TOKEN]
-                    image_tokens = [DEFAULT_IMAGE_TOKEN] * placeholder_count
-                    image_tokens = " ".join(image_tokens)
-                    question = image_tokens + "\n" + answer_context
-                else:
-                    question = answer_context
+                                task_type = "video"
+                                placeholder_count = 1
 
-                # This is much safer for llama3, as we now have some object type in it
-                if "llama_3" in self.conv_template:
-                    conv = copy.deepcopy(conv_templates[self.conv_template])
-                else:
-                    conv = conv_templates[self.conv_template].copy()
+                            elif type(visual[0]) == PIL.Image.Image:  # For image, multi-image tasks
+                                image_tensor = process_images(visual, self._image_processor, self._config)
+                                if type(image_tensor) is list:
+                                    image_tensor = [_image.to(dtype=torch.float16, device=self.device) for _image in image_tensor]
+                                else:
+                                    image_tensor = image_tensor.to(dtype=torch.float16, device=self.device)
 
-                if utils.is_json(question):  # conversational question input
-                    question = json.loads(question)
-                    for idx, item in enumerate(question):
-                        role = conv.roles[idx % 2]
-                        message = item["value"]
-                        conv.append_message(role, message)
+                                task_type = "image"
+                                placeholder_count = len(visual) if isinstance(visual, list) else 1
 
-                    assert len(conv.messages) % 2 == 1
-                    conv.append_message(conv.roles[1], None)
-                    prompt_question = conv.get_prompt()
-                    question_input.append(prompt_question)
-                else:  # only simple string for question
-                    conv.append_message(conv.roles[0], question)
-                    conv.append_message(conv.roles[1], None)
-                    prompt_question = conv.get_prompt()
-                    question_input.append(prompt_question)
+                            elif type(visual[0]) == str:  # For video task
+                                image_tensor = []
+                                try:
+                                    if self.video_decode_backend == "decord":
+                                        frames = self.load_video(visual, self.max_frames_num)
+                                    elif self.video_decode_backend == "pyav":
+                                        frames = read_video_pyav(visual[0], num_frm=self.max_frames_num)
+                                    frames = self._image_processor.preprocess(frames, return_tensors="pt")["pixel_values"].half().cuda()
+                                    image_tensor.append(frames)
+                                except Exception as e:
+                                    if use_cogmap:
+                                        raise RuntimeError("Cognitive Map inference failed to decode the video") from e
+                                    eval_logger.error(f"Error {e} in loading video")
+                                    image_tensor = None
 
-            # preconfigure gen_kwargs with defaults
-            if "max_new_tokens" not in gen_kwargs:
-                gen_kwargs["max_new_tokens"] = 1024
-            if "temperature" not in gen_kwargs:
-                gen_kwargs["temperature"] = 0
-            if "do_sample" not in gen_kwargs:
-                gen_kwargs["do_sample"] = False
-            if "top_p" not in gen_kwargs:
-                gen_kwargs["top_p"] = None
-            if "num_beams" not in gen_kwargs:
-                gen_kwargs["num_beams"] = 1
+                                task_type = "video"
+                                placeholder_count = len(frames) if self.token_strategy == "multiple" else 1
 
-            input_ids_list = [tokenizer_image_token(prompt, self.tokenizer, IMAGE_TOKEN_INDEX, return_tensors="pt") for prompt in question_input]
-            pad_token_ids = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.tokenizer.eos_token_id
-            input_ids = self.pad_sequence(input_ids_list, batch_first=True, padding_value=pad_token_ids).to(self.device)
-            attention_masks = input_ids.ne(pad_token_ids).to(self.device)
+                    answer_context = context
+                    if use_cogmap:
+                        if task_type != "video":
+                            raise RuntimeError("Cognitive Map inference requires video input")
+                        cogmap = self._get_cognitive_map(doc, visual, image_tensor, placeholder_count, measurement=measurement)
+                        answer_context = build_cogmap_answer_prompt(cogmap, context)
 
-            if task_type == "image":
-                gen_kwargs["image_sizes"] = [batched_visuals[0][idx].size for idx in range(len(batched_visuals[0]))]
-            elif task_type == "video":
-                stop_str = conv.sep if conv.sep_style != SeparatorStyle.TWO else conv.sep2
-                keywords = [stop_str]
-                stopping_criteria = KeywordsStoppingCriteria(keywords, self.tokenizer, input_ids)
-                gen_kwargs["modalities"] = ["video"]
-                gen_kwargs["stopping_criteria"] = [stopping_criteria]
-                self._config.mm_spatial_pool_stride = self.mm_spatial_pool_stride
-                self._config.mm_spatial_pool_mode = self.mm_spatial_pool_mode
+                    if image_tensor is not None and len(image_tensor) != 0 and DEFAULT_IMAGE_TOKEN not in context:
+                        """
+                        Three senarios:
+                        1. No image, and there for, no image token should be added.
+                        2. image token is already specified in the context, so we don't need to add it.
+                        3. image token is not specified in the context and there is image inputs, so we need to add it. In this case, we add the image token at the beginning of the context and add a new line.
+                        4. For video tasks, we could add a <image> token or multiple <image> tokens for each frame in the context. This depends on the training strategy and should balance in test to decide which is better
+                        """
+                        # if task_type == "image": # indeed in multi-image case, not the video in frames.
+                        #     image_tokens = [DEFAULT_IMAGE_TOKEN] * placeholder_count if isinstance(visual, list) else [DEFAULT_IMAGE_TOKEN]
+                        # elif task_type == "video":
+                        # image_tokens = [DEFAULT_IMAGE_TOKEN] * placeholder_count if self.token_strategy == "multiple" else [DEFAULT_IMAGE_TOKEN]
+                        image_tokens = [DEFAULT_IMAGE_TOKEN] * placeholder_count
+                        image_tokens = " ".join(image_tokens)
+                        question = image_tokens + "\n" + answer_context
+                    else:
+                        question = answer_context
 
-            # These steps are not in LLaVA's original code, but are necessary for generation to work
-            # TODO: attention to this major generation step...
-            if "image_aspect_ratio" in gen_kwargs.keys():
-                gen_kwargs.pop("image_aspect_ratio")
-            try:
-                with torch.inference_mode():
-                    cont = self.model.generate(input_ids, attention_mask=attention_masks, pad_token_id=pad_token_ids, images=image_tensor, use_cache=self.use_cache, **gen_kwargs)
-                    # cont = self.model.generate(qwen_input_ids, pad_token_id=pad_token_ids, images=image_tensor, use_cache=self.use_cache, **gen_kwargs)
+                    # This is much safer for llama3, as we now have some object type in it
+                    if "llama_3" in self.conv_template:
+                        conv = copy.deepcopy(conv_templates[self.conv_template])
+                    else:
+                        conv = conv_templates[self.conv_template].copy()
 
-                text_outputs = self.tokenizer.batch_decode(cont, skip_special_tokens=True)
-            except Exception as e:
-                raise e
+                    if utils.is_json(question):  # conversational question input
+                        question = json.loads(question)
+                        for idx, item in enumerate(question):
+                            role = conv.roles[idx % 2]
+                            message = item["value"]
+                            conv.append_message(role, message)
 
-            text_outputs = [response.strip() for response in text_outputs]
+                        assert len(conv.messages) % 2 == 1
+                        conv.append_message(conv.roles[1], None)
+                        prompt_question = conv.get_prompt()
+                        question_input.append(prompt_question)
+                    else:  # only simple string for question
+                        conv.append_message(conv.roles[0], question)
+                        conv.append_message(conv.roles[1], None)
+                        prompt_question = conv.get_prompt()
+                        question_input.append(prompt_question)
+
+                # preconfigure gen_kwargs with defaults
+                if "max_new_tokens" not in gen_kwargs:
+                    gen_kwargs["max_new_tokens"] = 1024
+                if "temperature" not in gen_kwargs:
+                    gen_kwargs["temperature"] = 0
+                if "do_sample" not in gen_kwargs:
+                    gen_kwargs["do_sample"] = False
+                if "top_p" not in gen_kwargs:
+                    gen_kwargs["top_p"] = None
+                if "num_beams" not in gen_kwargs:
+                    gen_kwargs["num_beams"] = 1
+
+                input_ids_list = [tokenizer_image_token(prompt, self.tokenizer, IMAGE_TOKEN_INDEX, return_tensors="pt") for prompt in question_input]
+                pad_token_ids = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.tokenizer.eos_token_id
+                input_ids = self.pad_sequence(input_ids_list, batch_first=True, padding_value=pad_token_ids).to(self.device)
+                attention_masks = input_ids.ne(pad_token_ids).to(self.device)
+
+                if task_type == "image":
+                    gen_kwargs["image_sizes"] = [batched_visuals[0][idx].size for idx in range(len(batched_visuals[0]))]
+                elif task_type == "video":
+                    stop_str = conv.sep if conv.sep_style != SeparatorStyle.TWO else conv.sep2
+                    keywords = [stop_str]
+                    stopping_criteria = KeywordsStoppingCriteria(keywords, self.tokenizer, input_ids)
+                    gen_kwargs["modalities"] = ["video"]
+                    gen_kwargs["stopping_criteria"] = [stopping_criteria]
+                    self._config.mm_spatial_pool_stride = self.mm_spatial_pool_stride
+                    self._config.mm_spatial_pool_mode = self.mm_spatial_pool_mode
+
+                # These steps are not in LLaVA's original code, but are necessary for generation to work
+                # TODO: attention to this major generation step...
+                if "image_aspect_ratio" in gen_kwargs.keys():
+                    gen_kwargs.pop("image_aspect_ratio")
+                try:
+                    with torch.inference_mode():
+                        if measurement:
+                            cont = measurement.generate(
+                                "answer", self.model.generate, generation_args=(input_ids,),
+                                generation_kwargs=dict(attention_mask=attention_masks, pad_token_id=pad_token_ids, images=image_tensor, use_cache=self.use_cache, **gen_kwargs),
+                            )
+                        else:
+                            cont = self.model.generate(input_ids, attention_mask=attention_masks, pad_token_id=pad_token_ids, images=image_tensor, use_cache=self.use_cache, **gen_kwargs)
+                        # cont = self.model.generate(qwen_input_ids, pad_token_id=pad_token_ids, images=image_tensor, use_cache=self.use_cache, **gen_kwargs)
+
+                    with measurement.phase("answer_decoding") if measurement else nullcontext():
+                        text_outputs = self.tokenizer.batch_decode(cont, skip_special_tokens=True)
+                        text_outputs = [response.strip() for response in text_outputs]
+                except Exception as e:
+                    raise e
+
             # print(self.tokenizer.batch_decode(input_ids % self.tokenizer.vocab_size), text_outputs)
             res.extend(text_outputs)
             self.cache_hook.add_partial("generate_until", (context, gen_kwargs), text_outputs)

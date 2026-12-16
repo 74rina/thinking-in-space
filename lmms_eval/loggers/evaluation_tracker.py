@@ -264,7 +264,10 @@ class EvaluationTracker:
                     arguments = {}
                     for i, arg in enumerate(sample["arguments"]):
                         arguments[f"gen_args_{i}"] = {}
-                        for j, tmp in enumerate(arg):
+                        # The evaluator stores a flat sequence that also contains
+                        # scalar doc IDs and whole prompt strings.
+                        values = arg if isinstance(arg, (list, tuple)) else (arg,)
+                        for j, tmp in enumerate(values):
                             arguments[f"gen_args_{i}"][f"arg_{j}"] = tmp
 
                     sample["resps"] = sanitize_list(sample["resps"])

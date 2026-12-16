@@ -30,6 +30,12 @@ from lmms_eval.evaluator_utils import (
 )
 from lmms_eval.loggers.evaluation_tracker import EvaluationTracker
 from lmms_eval.models import get_model
+from lmms_eval.performance import (
+    aggregate_performance,
+    configure_evaluation_performance,
+    sample_performance,
+    select_evaluation_records,
+)
 from lmms_eval.tasks import TaskManager, get_task_dict
 from lmms_eval.utils import (
     create_iterator,
@@ -237,6 +243,8 @@ def simple_evaluate(
             fewshot_as_multiturn=fewshot_as_multiturn,
         )
 
+    configure_evaluation_performance(lm, evaluation_tracker, cli_args)
+
     results = evaluate(
         lm=lm,
         task_dict=task_dict,
@@ -285,6 +293,9 @@ def simple_evaluate(
                 "fewshot_seed": fewshot_random_seed,
             }
         )
+        recorder = getattr(lm, "performance_recorder", None)
+        if recorder is not None:
+            results["config"]["performance"] = recorder.configuration
         results["git_hash"] = get_git_commit_hash()
         results["date"] = get_datetime_str()
         # add_env_info(results)  # additional environment info to results
@@ -511,6 +522,11 @@ def evaluate(
                         "target_hash": hash_string(str(target)),
                     }
                     example.update(metrics)
+                    recorder = getattr(lm, "performance_recorder", None)
+                    if recorder is not None:
+                        performance = sample_performance(recorder.records, requests[0])
+                        if performance is not None:
+                            example["performance"] = performance
                     task_output.logged_samples.append(example)
                 for metric, value in metrics.items():
                     task_output.sample_metrics[(metric, filter_key)].append(value)
@@ -604,6 +620,12 @@ def evaluate(
         }
         if log_samples:
             results_dict["samples"] = dict(samples)
+        recorder = getattr(lm, "performance_recorder", None)
+        if recorder is not None:
+            evaluated_requests = [request for task_output in eval_tasks for request in task_output.task.instances]
+            records = select_evaluation_records(recorder.records, evaluated_requests)
+            results_dict["performance"] = aggregate_performance(records)
+            results_dict["performance"]["configuration"] = recorder.configuration
     else:
         results_dict = None
 

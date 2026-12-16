@@ -4,6 +4,9 @@ set -e
 
 ENABLE_SELF_EXPLANATION="${ENABLE_SELF_EXPLANATION:-false}"
 ENABLE_COGMAP="${ENABLE_COGMAP:-false}"
+ENABLE_PERFORMANCE_METRICS="${ENABLE_PERFORMANCE_METRICS:-false}"
+ENABLE_PROFILER="${ENABLE_PROFILER:-false}"
+PROFILER_MAX_SAMPLES="${PROFILER_MAX_SAMPLES:-3}"
 case "$ENABLE_COGMAP" in
     true|false) ;;
     *)
@@ -11,6 +14,20 @@ case "$ENABLE_COGMAP" in
         exit 1
         ;;
 esac
+
+for flag_name in ENABLE_PERFORMANCE_METRICS ENABLE_PROFILER; do
+    case "${!flag_name}" in
+        true|false) ;;
+        *)
+            echo "$flag_name must be true or false (got: ${!flag_name})." >&2
+            exit 1
+            ;;
+    esac
+done
+if [[ ! "$PROFILER_MAX_SAMPLES" =~ ^[1-9][0-9]*$ ]]; then
+    echo "PROFILER_MAX_SAMPLES must be a positive integer (got: $PROFILER_MAX_SAMPLES)." >&2
+    exit 1
+fi
 
 if [[ "$ENABLE_SELF_EXPLANATION" == "true" ]]; then
     inference_module=lmms_eval.evaluator_self_explanation
@@ -76,6 +93,18 @@ if [[ "$ENABLE_COGMAP" == "true" ]]; then
             llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_72b_ov_32f) ;;
             *)
                 echo "ENABLE_COGMAP=true is supported only for LLaVA-OneVision; unsupported model: $model" >&2
+                exit 1
+                ;;
+        esac
+    done
+fi
+
+if [[ "$ENABLE_PERFORMANCE_METRICS" == "true" || "$ENABLE_PROFILER" == "true" ]]; then
+    for model in "${models[@]}"; do
+        case "$model" in
+            llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_72b_ov_32f) ;;
+            *)
+                echo "Performance metrics and profiling are supported only for LLaVA-OneVision; unsupported model: $model" >&2
                 exit 1
                 ;;
         esac
@@ -168,6 +197,9 @@ for model in "${models[@]}"; do
 
     if [[ "$ENABLE_COGMAP" == "true" && "$model_family" == "llava_onevision" ]]; then
         model_args="${model_args},use_cogmap=true"
+    fi
+    if [[ "$model_family" == "llava_onevision" && ( "$ENABLE_PERFORMANCE_METRICS" == "true" || "$ENABLE_PROFILER" == "true" ) ]]; then
+        model_args="${model_args},enable_performance_metrics=${ENABLE_PERFORMANCE_METRICS},enable_profiler=${ENABLE_PROFILER},profiler_max_samples=${PROFILER_MAX_SAMPLES}"
     fi
 
     if [ "$launcher" = "python" ]; then
