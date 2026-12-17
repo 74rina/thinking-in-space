@@ -42,4 +42,5 @@ lmms_eval/tasks/vatex/__pycache__/utils.cpython-310.pyc
 lmms_eval/tasks/mlvu/__pycache__/utils.cpython-310.pyc
 
 # Verification 
-verification_results/cogmap/
+verification_results/cogmap/baseline/
+verification_results/cogmap/cogmap/
