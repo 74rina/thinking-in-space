@@ -8,6 +8,19 @@ CogMapありの平均総推論時間は7.525秒から14.074秒に増え（+87.02
 - 対象タスクは、VSI-Bench ベンチマークの `object_rel_distance` 101問
 - [Baseline実験結果](../baseline/results_2026-12-17T10-03-30.542422.json) · [CogMap実験結果](../cogmap/results_2026-12-17T10-46-54.170313.json)
 
+## 推論精度
+
+| 指標                                        | Baseline（CogMapなし） |       CogMapあり | 差分（CogMapあり − Baseline） |
+| ------------------------------------------- | ---------------------: | ---------------: | ----------------------------: |
+| Overall Score（対象101問）                  |                  34.65 |            32.67 |                 −1.98ポイント |
+| Task-wise Accuracy（`object_rel_distance`） |       34.65%（35/101） | 32.67%（33/101） |                 −1.98ポイント |
+| Exact Match Rate（出力文字列の完全一致）    |       34.65%（35/101） | 29.70%（30/101） |                 −4.95ポイント |
+| Error Count（公式採点）                     |                   66問 |             68問 |                          +2問 |
+| Improved Samples（誤答→正解）               |                      — |             13問 |                             — |
+| Degraded Samples（正解→誤答）               |                      — |             15問 |                             — |
+
+正解Dに対する出力 `D.` なども正解として集計されるようにした。[VSI-Benchの採点コード](../../../lmms_eval/tasks/vsibench/utils.py)
+
 ## 推論時間
 
 全101問の1問あたり平均。TTFTは最初の回答トークンが観測されるまでの時間。
