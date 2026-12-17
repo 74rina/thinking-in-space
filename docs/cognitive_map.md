@@ -38,6 +38,11 @@ Only nonempty, successfully generated text is stored. Empty maps, generation
 errors, and video decoding errors raise errors without falling back to baseline.
 There is no persistent map cache, and the existing response cache is separate.
 
+With `--log_samples`, each sample that used a map includes `cogmap.text` in
+`samples_<task>_*.jsonl`. The field contains the generated text supplied to
+the answer model, including any formatting errors, and is also saved on map
+cache hits. Sample logging works without the performance recorder.
+
 The map token budget defaults to 512 and can be set through the model constructor
 or CLI model arguments, for example:
 

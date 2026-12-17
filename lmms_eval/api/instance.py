@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Literal, Tuple
+from typing import Literal, Optional, Tuple
 
 
 @dataclass
@@ -16,6 +16,7 @@ class Instance:
     doc_id: str = None
     repeats: str = None
     doc: dict = None
+    cogmap_text: Optional[str] = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # unpack metadata field

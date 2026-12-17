@@ -485,32 +485,36 @@ class Llava_OneVision(lmms):
     def generate_until(self, requests: List[Instance]) -> List[str]:
         res = []
 
-        def _collate(x):
+        def _collate(request):
             # the negative sign on len(toks) sorts descending - this has a few advantages:
             # - time estimates will always be over not underestimates, which is more useful for planning
             # - to know the size of a batch when going through the list, you know the first one is always the batch
             #   padded context length. this is useful to simplify the batching logic and more importantly to make
             #   automatic adaptive batches much much easier to implement
             # - any OOMs will happen right away rather than near the end
-            toks = self.tok_encode(x[0])
-            return -len(toks), x[0]
+            context = request.args[0]
+            toks = self.tok_encode(context)
+            return -len(toks), context
 
         # we group requests by their generation_kwargs,
         # so that we don't try to execute e.g. greedy sampling and temp=0.8 sampling
         # in the same batch.
         metadata = requests[0].metadata
-        re_ords = utils.Collator([reg.args for reg in requests], _collate, grouping=True)
+        re_ords = utils.Collator(requests, _collate, group_fn=lambda request: request.args[1], grouping=True)
         chunks = re_ords.get_batched(n=self.batch_size, batch_fn=None)
         num_iters = len(requests) // self.batch_size if len(requests) % self.batch_size == 0 else len(requests) // self.batch_size + 1
         pbar = tqdm(total=num_iters, disable=(self.rank != 0), desc="Model Responding")
         for chunk in chunks:
             print(f"[Inference] {pbar.n + 1}/{num_iters} started", flush=True)
             
-            batched_contexts, all_gen_kwargs, batched_doc_to_visual, batched_doc_id, batched_task, batched_split = zip(*chunk)
+            batched_contexts, all_gen_kwargs, batched_doc_to_visual, batched_doc_id, batched_task, batched_split = zip(
+                *(request.args for request in chunk)
+            )
             task = batched_task[0]
             split = batched_split[0]
             doc = self.task_dict[task][split][batched_doc_id[0]]
             use_cogmap = self.use_cogmap and doc.get("question_type") == "object_rel_distance"
+            cogmap = None
             recorder = self.performance_recorder
             sample_scope = recorder.sample(
                 task=task, split=split, doc_id=batched_doc_id[0],
@@ -683,6 +687,7 @@ class Llava_OneVision(lmms):
                     raise e
 
             # print(self.tokenizer.batch_decode(input_ids % self.tokenizer.vocab_size), text_outputs)
+            chunk[0].cogmap_text = cogmap
             res.extend(text_outputs)
             self.cache_hook.add_partial("generate_until", (context, gen_kwargs), text_outputs)
             pbar.update(1)

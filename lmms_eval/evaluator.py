@@ -522,6 +522,9 @@ def evaluate(
                         "target_hash": hash_string(str(target)),
                     }
                     example.update(metrics)
+                    cogmap = getattr(requests[0], "cogmap_text", None)
+                    if cogmap is not None:
+                        example["cogmap"] = {"text": cogmap}
                     recorder = getattr(lm, "performance_recorder", None)
                     if recorder is not None:
                         performance = sample_performance(recorder.records, requests[0])
