@@ -4,9 +4,10 @@ import logging
 import math
 import re
 import warnings
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 from typing import List, Optional, Tuple, Union
+from unittest.mock import patch
 
 import numpy as np
 import PIL
@@ -69,6 +70,29 @@ if version.parse(torch.__version__) >= version.parse("2.1.2"):
     best_fit_attn_implementation = "sdpa"
 else:
     best_fit_attn_implementation = "eager"
+
+
+@contextmanager
+def _load_siglip_from_onevision_checkpoint():
+    from llava.model.multimodal_encoder.siglip_encoder import SigLipVisionModel
+
+    original_load = SigLipVisionModel.from_pretrained
+
+    def build_vision_model(cls, model_path, *args, **kwargs):
+        if model_path != "google/siglip-so400m-patch14-384" or kwargs.get("device_map") is not None:
+            return original_load(model_path, *args, **kwargs)
+
+        # The 7B checkpoint contains the complete trained vision tower. Build
+        # its modules under the outer loader's init_empty_weights context and
+        # let that loader populate them from the OneVision shards.
+        eval_logger.info("Using the SigLIP weights included in the OneVision checkpoint")
+        config = cls.config_class.from_pretrained(model_path)
+        return cls(config)
+
+    # Keep LLaVA-NeXT's tower setup, including removal of the last layer and
+    # pooling head. Scope the override to the load of this specific checkpoint.
+    with patch.object(SigLipVisionModel, "from_pretrained", classmethod(build_vision_model)):
+        yield
 
 
 @register_model("llava_onevision")
@@ -193,8 +217,10 @@ class Llava_OneVision(lmms):
                 overwrite_config["tokenizer_model_max_length"] = 4096 * scaling_factor
 
         llava_model_args["overwrite_config"] = overwrite_config
+        use_embedded_siglip = load_4bit and pretrained == "lmms-lab/llava-onevision-qwen2-7b-ov"
         try:
-            loaded_model = load_pretrained_model(pretrained, None, model_name, device_map=self.device_map, **llava_model_args)
+            with _load_siglip_from_onevision_checkpoint() if use_embedded_siglip else nullcontext():
+                loaded_model = load_pretrained_model(pretrained, None, model_name, device_map=self.device_map, **llava_model_args)
         except TypeError:
             if load_4bit:
                 raise
