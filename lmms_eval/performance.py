@@ -23,6 +23,10 @@ import torch
 from transformers.generation.streamers import BaseStreamer
 
 
+_PEAK_MEMORY_METRICS = ("peak_memory_bytes", "peak_memory_reserved_bytes")
+_MEMORY_METRICS = (*_PEAK_MEMORY_METRICS, "memory_allocated_bytes", "memory_reserved_bytes")
+
+
 def context_hash(context):
     return hashlib.sha256(context.encode("utf-8")).hexdigest()
 
@@ -79,9 +83,13 @@ class GenerationMetrics:
     peak_memory_bytes: Optional[int]
     first_token_time: Optional[float] = None
     unavailable_metrics: Optional[dict] = None
+    memory_allocated_bytes: Optional[int] = None
+    memory_reserved_bytes: Optional[int] = None
+    peak_memory_reserved_bytes: Optional[int] = None
 
     def to_dict(self):
-        result = {name: getattr(self, name) for name in ("generation_seconds", "ttft_seconds", "tpot_seconds", "output_tokens", "peak_memory_bytes")}
+        fields = ("generation_seconds", "ttft_seconds", "tpot_seconds", "output_tokens", *_MEMORY_METRICS)
+        result = {name: getattr(self, name) for name in fields}
         if self.unavailable_metrics:
             result["unavailable_metrics"] = dict(self.unavailable_metrics)
         return result
@@ -130,7 +138,6 @@ def measure_generation(generate_fn, generation_kwargs, device, generation_args=(
     if cuda:
         torch.cuda.synchronize(device)
     finished = time.perf_counter()
-    peak = torch.cuda.max_memory_allocated(device) if cuda else None
     unavailable = {}
     first = None
     ttft = None
@@ -158,8 +165,19 @@ def measure_generation(generate_fn, generation_kwargs, device, generation_args=(
             else:
                 unavailable["tpot_seconds"] = "at least two generated tokens are required"
     if not cuda:
-        unavailable["peak_memory_bytes"] = "CUDA allocator memory is unavailable for this device"
-    metrics = GenerationMetrics(finished - started, ttft, tpot, tokens, peak, first, unavailable)
+        unavailable.update(dict.fromkeys(_MEMORY_METRICS, "CUDA allocator memory is unavailable for this device"))
+    metrics = GenerationMetrics(
+        generation_seconds=finished - started,
+        ttft_seconds=ttft,
+        tpot_seconds=tpot,
+        output_tokens=tokens,
+        peak_memory_bytes=torch.cuda.max_memory_allocated(device) if cuda else None,
+        first_token_time=first,
+        unavailable_metrics=unavailable,
+        memory_allocated_bytes=torch.cuda.memory_allocated(device) if cuda else None,
+        memory_reserved_bytes=torch.cuda.memory_reserved(device) if cuda else None,
+        peak_memory_reserved_bytes=torch.cuda.max_memory_reserved(device) if cuda else None,
+    )
     return outputs, metrics
 
 
@@ -188,7 +206,7 @@ class PerformanceRecorder:
             "profiler_max_samples": self.max_samples,
             "torch_version": getattr(torch, "__version__", None),
             "transformers_version": getattr(sys.modules.get("transformers"), "__version__", None),
-            "memory_definition": "peak bytes allocated by the PyTorch CUDA tensor allocator, including model weights",
+            "memory_definition": "PyTorch CUDA allocator bytes, including model weights. Current values are sampled at the end of each stage or sample. Peaks cover the full measured interval.",
             "token_definition": "streamed generated token IDs including EOS, excluding the initial prompt callback",
             "timing_overhead": "streamer CPU transfers and interval synchronization; profiler adds further overhead when enabled",
         }
@@ -235,6 +253,7 @@ class SampleMeasurement:
         self.map_cache_hit = False if cogmap_applied else None
         self.generations = {}
         self.peaks = []
+        self.reserved_peaks = []
         self.started = None
         self.profiler = None
         self.trace_path = None
@@ -265,9 +284,11 @@ class SampleMeasurement:
             torch.cuda.reset_peak_memory_stats(self.recorder.device)
 
     def _finish_segment(self):
-        if self.recorder.enable_metrics and _cuda_device(self.recorder.device):
-            torch.cuda.synchronize(self.recorder.device)
-            self.peaks.append(torch.cuda.max_memory_allocated(self.recorder.device))
+        device = self.recorder.device
+        if self.recorder.enable_metrics and _cuda_device(device):
+            torch.cuda.synchronize(device)
+            self.peaks.append(torch.cuda.max_memory_allocated(device))
+            self.reserved_peaks.append(torch.cuda.max_memory_reserved(device))
 
     @contextmanager
     def phase(self, label):
@@ -296,6 +317,7 @@ class SampleMeasurement:
             self.generations[stage] = metrics
             if metrics.peak_memory_bytes is not None:
                 self.peaks.append(metrics.peak_memory_bytes)
+                self.reserved_peaks.append(metrics.peak_memory_reserved_bytes)
         self._start_segment()
         return outputs
 
@@ -307,6 +329,9 @@ class SampleMeasurement:
     def __exit__(self, exc_type, exc, traceback):
         self._finish_segment()
         finished = time.perf_counter() if self.recorder.enable_metrics else None
+        device = self.recorder.device
+        allocated = torch.cuda.memory_allocated(device) if self.peaks else None
+        reserved = torch.cuda.memory_reserved(device) if self.peaks else None
         if self.profiler is not None:
             self.profiler.__exit__(exc_type, exc, traceback)
             # Serialization is intentionally outside the sample inference timer.
@@ -321,6 +346,9 @@ class SampleMeasurement:
             "inference_seconds": finished - self.started if finished is not None else None,
             "ttft_seconds": answer.first_token_time - self.started if answer is not None and answer.first_token_time is not None else None,
             "peak_memory_bytes": max(self.peaks) if self.peaks else None,
+            "memory_allocated_bytes": allocated,
+            "memory_reserved_bytes": reserved,
+            "peak_memory_reserved_bytes": max(self.reserved_peaks) if self.reserved_peaks else None,
             "output_tokens": sum(value.output_tokens for value in stages) if stages and all(value.output_tokens is not None for value in stages) else None,
         }
         performance = {
@@ -354,9 +382,10 @@ def _aggregate_group(records):
     result["map_cache_hit_rate"] = result["map_cache_hit_count"] / len(applied) if applied else None
     for stage in ("map", "answer", "total"):
         data = [item[stage] for item in performances if item.get(stage) is not None]
-        metrics = ("generation_seconds", "inference_seconds", "ttft_seconds", "output_tokens", "peak_memory_bytes") if stage == "total" else ("generation_seconds", "ttft_seconds", "tpot_seconds", "output_tokens", "peak_memory_bytes")
+        stage_metrics = ("inference_seconds", "ttft_seconds") if stage == "total" else ("ttft_seconds", "tpot_seconds")
+        metrics = ("generation_seconds", *stage_metrics, "output_tokens", *_MEMORY_METRICS)
         result[stage] = {
-            metric: _stats([item.get(metric) for item in data], include_sum=metric in ("generation_seconds", "output_tokens"), include_max=metric == "peak_memory_bytes")
+            metric: _stats([item.get(metric) for item in data], include_sum=metric in ("generation_seconds", "output_tokens"), include_max=metric in _PEAK_MEMORY_METRICS)
             for metric in metrics
         }
         if stage == "map":

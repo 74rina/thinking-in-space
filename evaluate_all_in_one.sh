@@ -63,6 +63,14 @@ while [[ $# -gt 0 ]]; do
         num_processes="$2"
         shift 2
         ;;
+    --num_frames)
+        if [[ ! "${2:-}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "--num_frames requires a positive integer." >&2
+            exit 1
+        fi
+        num_frames="$2"
+        shift 2
+        ;;
     --model)
         IFS=',' read -r -a models <<<"$2"
         shift 2
@@ -90,7 +98,7 @@ fi
 if [[ "$ENABLE_COGMAP" == "true" ]]; then
     for model in "${models[@]}"; do
         case "$model" in
-            llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_72b_ov_32f) ;;
+            llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_7b_ov_32f_4bit|llava_one_vision_qwen2_72b_ov_32f) ;;
             *)
                 echo "ENABLE_COGMAP=true is supported only for LLaVA-OneVision; unsupported model: $model" >&2
                 exit 1
@@ -102,7 +110,7 @@ fi
 if [[ "$ENABLE_PERFORMANCE_METRICS" == "true" || "$ENABLE_PROFILER" == "true" ]]; then
     for model in "${models[@]}"; do
         case "$model" in
-            llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_72b_ov_32f) ;;
+            llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_7b_ov_32f_4bit|llava_one_vision_qwen2_72b_ov_32f) ;;
             *)
                 echo "Performance metrics and profiling are supported only for LLaVA-OneVision; unsupported model: $model" >&2
                 exit 1
@@ -112,8 +120,6 @@ if [[ "$ENABLE_PERFORMANCE_METRICS" == "true" || "$ENABLE_PROFILER" == "true" ]]
 fi
 
 for model in "${models[@]}"; do
-    echo "Start evaluating $model..."
-
     case "$model" in
     "gemini_1p5_flash")
         model_family="gemini_api"
@@ -140,6 +146,11 @@ for model in "${models[@]}"; do
         model_family="llava_onevision"
         model="llava_one_vision_qwen2_7b_ov_${num_frames}f"
         model_args="pretrained=lmms-lab/llava-onevision-qwen2-7b-ov,conv_template=qwen_1_5,model_name=llava_qwen,max_frames_num=$num_frames"
+        ;;
+    "llava_one_vision_qwen2_7b_ov_32f_4bit")
+        model_family="llava_onevision"
+        model="llava_one_vision_qwen2_7b_ov_${num_frames}f_4bit"
+        model_args="pretrained=lmms-lab/llava-onevision-qwen2-7b-ov,conv_template=qwen_1_5,model_name=llava_qwen,max_frames_num=$num_frames,load_4bit=true"
         ;;
     "llava_one_vision_qwen2_72b_ov_32f")
         model_family="llava_onevision"
@@ -194,6 +205,8 @@ for model in "${models[@]}"; do
         exit -1
         ;;
     esac
+
+    echo "Start evaluating $model..."
 
     if [[ "$ENABLE_COGMAP" == "true" && "$model_family" == "llava_onevision" ]]; then
         model_args="${model_args},use_cogmap=true"

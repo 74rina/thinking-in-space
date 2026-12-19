@@ -84,6 +84,9 @@ metrics = [
 llava_next = [
     "deepspeed"
 ]
+llava_4bit = [
+    "bitsandbytes>=0.43.2",
+]
 vila = [
     "s2wrapper@git+https://github.com/bfshi/scaling_on_scales"
 ]

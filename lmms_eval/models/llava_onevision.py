@@ -100,11 +100,15 @@ class Llava_OneVision(lmms):
         enable_performance_metrics: bool = False,
         enable_profiler: bool = False,
         profiler_max_samples: int = 3,
+        load_4bit: bool = False,
         **kwargs,
     ) -> None:
         super().__init__()
         # Do not use kwargs for now
         assert kwargs == {}, f"Unexpected kwargs: {kwargs}"
+        if not isinstance(load_4bit, bool):
+            raise ValueError("load_4bit must be a boolean")
+        self.load_4bit = load_4bit
         if not isinstance(use_cogmap, bool):
             raise ValueError("use_cogmap must be a boolean")
         if isinstance(cogmap_max_new_tokens, bool) or not isinstance(cogmap_max_new_tokens, int) or cogmap_max_new_tokens <= 0:
@@ -125,6 +129,8 @@ class Llava_OneVision(lmms):
         accelerator = Accelerator(kwargs_handlers=[accelerator_kwargs])
         if (enable_performance_metrics or enable_profiler) and accelerator.num_processes != 1:
             raise ValueError("Performance measurement and profiling support only a single process and GPU")
+        if load_4bit and accelerator.num_processes > 1 and accelerator.distributed_type != DistributedType.MULTI_GPU:
+            raise ValueError("4-bit loading supports single-process inference and one CUDA replica per process")
         if accelerator.num_processes > 1:
             self._device = torch.device(f"cuda:{accelerator.local_process_index}")
             self.device_map = f"cuda:{accelerator.local_process_index}"
@@ -144,6 +150,22 @@ class Llava_OneVision(lmms):
             llava_model_args["attn_implementation"] = attn_implementation
         if "use_flash_attention_2" in kwargs:
             llava_model_args["use_flash_attention_2"] = kwargs["use_flash_attention_2"]
+        if load_4bit:
+            if not torch.cuda.is_available():
+                raise RuntimeError("LLaVA-OneVision 4-bit loading requires a CUDA GPU")
+            if not transformers.utils.is_bitsandbytes_available():
+                raise ImportError("Install the 4-bit dependency with `python -m pip install -e '.[llava_4bit]'`")
+            # The pinned builder's load_4bit flag also passes the legacy load_in_4bit
+            # argument, which the pinned Transformers rejects alongside a config.
+            llava_model_args["quantization_config"] = transformers.BitsAndBytesConfig(
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_compute_dtype=torch.float16,
+                bnb_4bit_use_double_quant=True,
+                # The builder casts the vision tower after loading. Keep it and the
+                # multimodal projector in FP16, along with the output head.
+                llm_int8_skip_modules=["vision_tower", "mm_projector", "lm_head"],
+            )
         model_name = model_name if model_name is not None else get_model_name_from_path(pretrained)
 
         self.pretrained = pretrained
@@ -172,12 +194,20 @@ class Llava_OneVision(lmms):
 
         llava_model_args["overwrite_config"] = overwrite_config
         try:
-            # Try to load the model with the multimodal argument
-            self._tokenizer, self._model, self._image_processor, self._max_length = load_pretrained_model(pretrained, None, model_name, device_map=self.device_map, **llava_model_args)
+            loaded_model = load_pretrained_model(pretrained, None, model_name, device_map=self.device_map, **llava_model_args)
         except TypeError:
-            # for older versions of LLaVA that don't have multimodal argument
+            if load_4bit:
+                raise
+            # Older LLaVA loaders can reject the multimodal argument.
             llava_model_args.pop("multimodal", None)
-            self._tokenizer, self._model, self._image_processor, self._max_length = load_pretrained_model(pretrained, None, model_name, device_map=self.device_map, **llava_model_args)
+            loaded_model = load_pretrained_model(pretrained, None, model_name, device_map=self.device_map, **llava_model_args)
+        except torch.cuda.OutOfMemoryError as exc:
+            if load_4bit:
+                raise torch.cuda.OutOfMemoryError(f"CUDA out of memory during 4-bit model loading ({pretrained})") from exc
+            raise
+        self._tokenizer, self._model, self._image_processor, self._max_length = loaded_model
+        if load_4bit and self.device_map == "auto":
+            self._device = self.model.get_input_embeddings().weight.device
 
         self._config = self._model.config
         self.model.eval()
@@ -203,6 +233,8 @@ class Llava_OneVision(lmms):
 
             if accelerator.distributed_type == DistributedType.FSDP or accelerator.distributed_type == DistributedType.DEEPSPEED:
                 self._model = accelerator.prepare(self.model)
+            elif load_4bit:
+                self._model = accelerator.prepare_model(self.model, device_placement=False, evaluation_mode=True)
             else:
                 self._model = accelerator.prepare_model(self.model, evaluation_mode=True)
             self.accelerator = accelerator
@@ -218,7 +250,8 @@ class Llava_OneVision(lmms):
 
         else:
             eval_logger.info(f"Using single device: {self._device}")
-            self.model.to(self._device)
+            if not load_4bit:
+                self.model.to(self._device)
             self._rank = 0
             self._world_size = 1
 
@@ -342,9 +375,10 @@ class Llava_OneVision(lmms):
                             frames = self.load_video(visual, self.max_frames_num)
                         elif self.video_decode_backend == "pyav":
                             frames = read_video_pyav(visual[0], num_frm=self.max_frames_num)
-                        frames = self._image_processor.preprocess(frames, return_tensors="pt")["pixel_values"].half().cuda()
-                        image_tensor.append(frames)
+                        image_tensor.append(self._preprocess_video_frames(frames))
                     except Exception as e:
+                        if self.load_4bit and isinstance(e, torch.cuda.OutOfMemoryError):
+                            raise torch.cuda.OutOfMemoryError(f"CUDA out of memory during video preprocessing for {visual[0]!r}") from e
                         eval_logger.error(f"Error {e} in loading video")
                         image_tensor = None
 
@@ -425,6 +459,12 @@ class Llava_OneVision(lmms):
         spare_frames = vr.get_batch(frame_idx).asnumpy()
         return spare_frames  # (frames, height, width, channels)
 
+    def _preprocess_video_frames(self, frames):
+        pixels = self._image_processor.preprocess(frames, return_tensors="pt")["pixel_values"]
+        if self.load_4bit:
+            return pixels.to(device=self.device, dtype=torch.float16)
+        return pixels.half().cuda()
+
     def _get_cognitive_map(self, doc, visual, image_tensor, placeholder_count, measurement=None):
         """Generate once per video/category set, reusing the sampled video tensor."""
         if image_tensor is None or len(image_tensor) == 0:
@@ -476,6 +516,8 @@ class Llava_OneVision(lmms):
                     output = self.model.generate(input_ids, attention_mask=attention_mask, pad_token_id=pad_token_id, images=image_tensor, use_cache=self.use_cache, **map_kwargs)
             cogmap = self.tokenizer.batch_decode(output, skip_special_tokens=True)[0]
         except Exception as exc:
+            if self.load_4bit and isinstance(exc, torch.cuda.OutOfMemoryError):
+                raise torch.cuda.OutOfMemoryError(f"CUDA out of memory during Cognitive Map generation for video {visual[0]!r}") from exc
             raise RuntimeError(f"Cognitive Map generation failed for video {visual[0]!r}") from exc
         if not isinstance(cogmap, str) or not cogmap.strip():
             raise RuntimeError(f"Cognitive Map generation returned empty text for video {visual[0]!r}")
@@ -578,9 +620,10 @@ class Llava_OneVision(lmms):
                                         frames = self.load_video(visual, self.max_frames_num)
                                     elif self.video_decode_backend == "pyav":
                                         frames = read_video_pyav(visual[0], num_frm=self.max_frames_num)
-                                    frames = self._image_processor.preprocess(frames, return_tensors="pt")["pixel_values"].half().cuda()
-                                    image_tensor.append(frames)
+                                    image_tensor.append(self._preprocess_video_frames(frames))
                                 except Exception as e:
+                                    if self.load_4bit and isinstance(e, torch.cuda.OutOfMemoryError):
+                                        raise torch.cuda.OutOfMemoryError(f"CUDA out of memory during video preprocessing for {visual[0]!r}") from e
                                     if use_cogmap:
                                         raise RuntimeError("Cognitive Map inference failed to decode the video") from e
                                     eval_logger.error(f"Error {e} in loading video")
@@ -683,8 +726,13 @@ class Llava_OneVision(lmms):
                     with measurement.phase("answer_decoding") if measurement else nullcontext():
                         text_outputs = self.tokenizer.batch_decode(cont, skip_special_tokens=True)
                         text_outputs = [response.strip() for response in text_outputs]
-                except Exception as e:
-                    raise e
+                except torch.cuda.OutOfMemoryError as exc:
+                    if self.load_4bit:
+                        raise torch.cuda.OutOfMemoryError(f"CUDA out of memory during Answer Generation for {task}/{split} document {batched_doc_id[0]}") from exc
+                    raise
+
+                if self.load_4bit:
+                    del image_tensor
 
             # print(self.tokenizer.batch_decode(input_ids % self.tokenizer.vocab_size), text_outputs)
             chunk[0].cogmap_text = cogmap
