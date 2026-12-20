@@ -43,6 +43,29 @@ With `--log_samples`, each sample that used a map includes `cogmap.text` in
 the answer model, including any formatting errors, and is also saved on map
 cache hits. Sample logging works without the performance recorder.
 
+## Oracle Cognitive Map
+
+```bash
+DATASET_START=523 DATASET_END=624 ENABLE_COGMAP=false ENABLE_PERFORMANCE_METRICS=true \
+bash evaluate_all_in_one.sh \
+    --model llava_one_vision_qwen2_0p5b_ov_32f \
+    --num_processes 1 --oracle_cogmap 1 --output_path logs/comparison/oracle
+```
+
+The example selects the 101 questions from the existing comparison in VSI-Bench
+`full/test`. Use the same zero-based, end-exclusive row range, model, and frame
+settings for Baseline, predicted CogMap, and oracle runs. Oracle mode and
+`ENABLE_COGMAP=true` are mutually exclusive. Oracle mode applies to Relative
+Distance questions in the selected range and requires the corresponding scene
+and object annotations in `data/meta_info`.
+
+The oracle map gives the reference category and the minimum 3D box-to-box
+distance in meters for each candidate category in question order. The answer
+step receives this JSON and the original video. `cogmap.text` stores the JSON
+supplied to the model. `performance.map` and `map_cache_hit` are `null` for
+oracle samples. End-to-end timing includes reading the annotations and
+computing the map, and generation metrics cover the answer call.
+
 The map token budget defaults to 512 and can be set through the model constructor
 or CLI model arguments, for example:
 

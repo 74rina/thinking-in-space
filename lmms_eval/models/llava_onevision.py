@@ -33,6 +33,7 @@ from lmms_eval.models.model_utils.cogmap import (
     extract_categories_of_interest,
 )
 from lmms_eval.models.model_utils.load_video import read_video_pyav
+from lmms_eval.models.model_utils.oracle_cogmap import build_oracle_cogmap
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
@@ -125,6 +126,7 @@ class Llava_OneVision(lmms):
         enable_profiler: bool = False,
         profiler_max_samples: int = 3,
         load_4bit: bool = False,
+        oracle_cogmap: bool = False,
         **kwargs,
     ) -> None:
         super().__init__()
@@ -135,9 +137,14 @@ class Llava_OneVision(lmms):
         self.load_4bit = load_4bit
         if not isinstance(use_cogmap, bool):
             raise ValueError("use_cogmap must be a boolean")
+        if not isinstance(oracle_cogmap, bool):
+            raise ValueError("oracle_cogmap must be a boolean")
+        if use_cogmap and oracle_cogmap:
+            raise ValueError("use_cogmap and oracle_cogmap are mutually exclusive")
         if isinstance(cogmap_max_new_tokens, bool) or not isinstance(cogmap_max_new_tokens, int) or cogmap_max_new_tokens <= 0:
             raise ValueError("cogmap_max_new_tokens must be a positive integer")
         self.use_cogmap = use_cogmap
+        self.oracle_cogmap = oracle_cogmap
         self.cogmap_max_new_tokens = cogmap_max_new_tokens
         self.cogmap_cache = {}
         if not isinstance(enable_performance_metrics, bool) or not isinstance(enable_profiler, bool):
@@ -581,15 +588,19 @@ class Llava_OneVision(lmms):
             task = batched_task[0]
             split = batched_split[0]
             doc = self.task_dict[task][split][batched_doc_id[0]]
-            use_cogmap = self.use_cogmap and doc.get("question_type") == "object_rel_distance"
+            use_cogmap = (self.use_cogmap or self.oracle_cogmap) and doc.get("question_type") == "object_rel_distance"
             cogmap = None
             recorder = self.performance_recorder
             sample_scope = recorder.sample(
                 task=task, split=split, doc_id=batched_doc_id[0],
                 question_type=doc.get("question_type"), cogmap_applied=use_cogmap,
                 request_context=batched_contexts[0],
+                map_cache_applicable=not self.oracle_cogmap,
             ) if recorder else nullcontext()
             with sample_scope as measurement:
+                if use_cogmap and self.oracle_cogmap:
+                    with measurement.phase("oracle_cogmap") if measurement else nullcontext():
+                        cogmap = build_oracle_cogmap(doc)
                 with measurement.phase("video_preprocessing") if measurement else nullcontext():
                     batched_visuals = [batched_doc_to_visual[0](self.task_dict[task][split][ids]) for ids in batched_doc_id]  # [B, N]
                 assert len(batched_visuals) == 1
@@ -662,8 +673,9 @@ class Llava_OneVision(lmms):
                     if use_cogmap:
                         if task_type != "video":
                             raise RuntimeError("Cognitive Map inference requires video input")
-                        cogmap = self._get_cognitive_map(doc, visual, image_tensor, placeholder_count, measurement=measurement)
-                        answer_context = build_cogmap_answer_prompt(cogmap, context)
+                        if not self.oracle_cogmap:
+                            cogmap = self._get_cognitive_map(doc, visual, image_tensor, placeholder_count, measurement=measurement)
+                        answer_context = build_cogmap_answer_prompt(cogmap, context, oracle=self.oracle_cogmap)
 
                     if image_tensor is not None and len(image_tensor) != 0 and DEFAULT_IMAGE_TOKEN not in context:
                         """

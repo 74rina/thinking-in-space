@@ -50,6 +50,7 @@ output_path=logs/$(TZ="America/New_York" date "+%Y%m%d")
 num_processes=4
 num_frames=32
 launcher=accelerate
+oracle_cogmap=0
 
 available_models="llava_one_vision_qwen2_0p5b_ov_32f,llava_one_vision_qwen2_7b_ov_32f,llava_next_video_7b_qwen2_32f,llama3_vila1p5_8b_32f,llama3_longvila_8b_128frames_32f,longva_7b_32f,internvl2_2b_8f,internvl2_8b_8f"
 
@@ -83,6 +84,16 @@ while [[ $# -gt 0 ]]; do
         limit="$2"
         shift 2
         ;;
+    --oracle_cogmap)
+        case "${2:-}" in
+            0|1) oracle_cogmap="$2" ;;
+            *)
+                echo "--oracle_cogmap requires 0 or 1." >&2
+                exit 1
+                ;;
+        esac
+        shift 2
+        ;;
     *)
         echo "Unknown argument: $1"
         exit 1
@@ -95,12 +106,33 @@ if [ "$models" = "all" ]; then
 fi
 
 # Validate the complete selection before launching any evaluation.
+if [[ "$oracle_cogmap" == "1" ]]; then
+    if [[ "$ENABLE_COGMAP" == "true" ]]; then
+        echo "--oracle_cogmap 1 and ENABLE_COGMAP=true are mutually exclusive." >&2
+        exit 1
+    fi
+    if [[ "$benchmark" != "vsibench" ]]; then
+        echo "--oracle_cogmap 1 requires --benchmark vsibench." >&2
+        exit 1
+    fi
+    if [[ ${#models[@]} -eq 0 ]]; then
+        echo "--oracle_cogmap 1 requires a LLaVA-OneVision model." >&2
+        exit 1
+    fi
+fi
+
+cogmap_mode=""
 if [[ "$ENABLE_COGMAP" == "true" ]]; then
+    cogmap_mode="ENABLE_COGMAP=true"
+elif [[ "$oracle_cogmap" == "1" ]]; then
+    cogmap_mode="--oracle_cogmap 1"
+fi
+if [[ -n "$cogmap_mode" ]]; then
     for model in "${models[@]}"; do
         case "$model" in
             llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_7b_ov_32f_4bit|llava_one_vision_qwen2_72b_ov_32f) ;;
             *)
-                echo "ENABLE_COGMAP=true is supported only for LLaVA-OneVision; unsupported model: $model" >&2
+                echo "$cogmap_mode is supported only for LLaVA-OneVision; unsupported model: $model" >&2
                 exit 1
                 ;;
         esac
@@ -208,7 +240,11 @@ for model in "${models[@]}"; do
 
     echo "Start evaluating $model..."
 
-    if [[ "$ENABLE_COGMAP" == "true" && "$model_family" == "llava_onevision" ]]; then
+    log_samples_suffix="$model"
+    if [[ "$oracle_cogmap" == "1" ]]; then
+        model_args="${model_args},oracle_cogmap=true"
+        log_samples_suffix="${model}_oracle_cogmap"
+    elif [[ "$ENABLE_COGMAP" == "true" && "$model_family" == "llava_onevision" ]]; then
         model_args="${model_args},use_cogmap=true"
     fi
     if [[ "$model_family" == "llava_onevision" && ( "$ENABLE_PERFORMANCE_METRICS" == "true" || "$ENABLE_PROFILER" == "true" ) ]]; then
@@ -232,7 +268,7 @@ for model in "${models[@]}"; do
         --tasks $benchmark \
         --batch_size 1 \
         --log_samples \
-        --log_samples_suffix $model \
+        --log_samples_suffix $log_samples_suffix \
         --output_path $output_path/$benchmark \
         "
 

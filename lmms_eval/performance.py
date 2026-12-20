@@ -241,16 +241,19 @@ class PerformanceRecorder:
         if cuda_devices and measured not in cuda_devices:
             raise ValueError("Performance measurement device must match the model's single CUDA device")
 
-    def sample(self, task, split, doc_id, question_type, cogmap_applied, request_context=""):
-        return SampleMeasurement(self, task, split, doc_id, question_type, cogmap_applied, request_context)
+    def sample(self, task, split, doc_id, question_type, cogmap_applied, request_context="", *, map_cache_applicable=True):
+        return SampleMeasurement(
+            self, task, split, doc_id, question_type, cogmap_applied, request_context,
+            map_cache_applicable=map_cache_applicable,
+        )
 
 
 class SampleMeasurement:
-    def __init__(self, recorder, task, split, doc_id, question_type, cogmap_applied, request_context):
+    def __init__(self, recorder, task, split, doc_id, question_type, cogmap_applied, request_context, *, map_cache_applicable=True):
         self.recorder = recorder
         self.identity = {"task": task, "split": split, "doc_id": doc_id, "question_type": question_type, "request_context_hash": context_hash(request_context)}
         self.cogmap_applied = bool(cogmap_applied)
-        self.map_cache_hit = False if cogmap_applied else None
+        self.map_cache_hit = False if cogmap_applied and map_cache_applicable else None
         self.generations = {}
         self.peaks = []
         self.reserved_peaks = []
@@ -378,8 +381,9 @@ def _stats(values, *, include_sum=False, include_max=False):
 def _aggregate_group(records):
     performances = [record["performance"] for record in records]
     applied = [item for item in performances if item.get("cogmap_applied")]
-    result = {"sample_count": len(records), "cogmap_applied_count": len(applied), "map_cache_hit_count": sum(item.get("map_cache_hit") is True for item in applied)}
-    result["map_cache_hit_rate"] = result["map_cache_hit_count"] / len(applied) if applied else None
+    cache_lookups = [item["map_cache_hit"] for item in applied if item.get("map_cache_hit") is not None]
+    result = {"sample_count": len(records), "cogmap_applied_count": len(applied), "map_cache_hit_count": sum(cache_lookups)}
+    result["map_cache_hit_rate"] = result["map_cache_hit_count"] / len(cache_lookups) if cache_lookups else None
     for stage in ("map", "answer", "total"):
         data = [item[stage] for item in performances if item.get(stage) is not None]
         stage_metrics = ("inference_seconds", "ttft_seconds") if stage == "total" else ("ttft_seconds", "tpot_seconds")

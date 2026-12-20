@@ -1,7 +1,7 @@
 """Cognitive Maps.
 
-The prompt and Relative Distance template follow the reference implementation in
-the repository's cogmap branch. Maps remain model-generated text, not parsed JSON.
+The predicted map prompt and Relative Distance template follow the reference
+implementation in the repository's cogmap branch.
 """
 
 import re
@@ -60,8 +60,15 @@ def build_cogmap_prompt(categories):
     return COGMAP_PROMPT_TEMPLATE.format(categories_of_interest=list(categories))
 
 
-def build_cogmap_answer_prompt(cogmap, context):
+def build_cogmap_answer_prompt(cogmap, context, *, oracle=False):
     # Keep the entire existing question, options, and answer-format instruction.
+    if oracle:
+        return (
+            f"[Oracle Cognitive Map]\n{cogmap}\n\n"
+            "Use the original video and the map's minimum 3D distances in meters "
+            "from the reference object to each candidate category to answer the following question:\n\n"
+            f"{context}"
+        )
     return (
         f"[Predicted Cognitive Map]\n{cogmap}\n\n"
         "According to the original video and the predicted objects' center locations, answer the following question:\n\n"
