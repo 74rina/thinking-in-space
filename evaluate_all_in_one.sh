@@ -9,7 +9,7 @@ ENABLE_PERFORMANCE_METRICS="${ENABLE_PERFORMANCE_METRICS:-false}"
 ENABLE_PROFILER="${ENABLE_PROFILER:-false}"
 PROFILER_MAX_SAMPLES="${PROFILER_MAX_SAMPLES:-3}"
 
-for flag_name in ENABLE_COGMAP ENABLE_ORACLE_COGMAP ENABLE_PERFORMANCE_METRICS ENABLE_PROFILER; do
+for flag_name in ENABLE_COGMAP ENABLE_PERFORMANCE_METRICS ENABLE_PROFILER; do
     case "${!flag_name}" in
         true|false) ;;
         *)
@@ -18,6 +18,13 @@ for flag_name in ENABLE_COGMAP ENABLE_ORACLE_COGMAP ENABLE_PERFORMANCE_METRICS E
             ;;
     esac
 done
+case "$ENABLE_ORACLE_COGMAP" in
+    false|A|B|C) ;;
+    *)
+        echo "ENABLE_ORACLE_COGMAP must be false, A, B, or C (got: $ENABLE_ORACLE_COGMAP)." >&2
+        exit 1
+        ;;
+esac
 if [[ ! "$PROFILER_MAX_SAMPLES" =~ ^[1-9][0-9]*$ ]]; then
     echo "PROFILER_MAX_SAMPLES must be a positive integer (got: $PROFILER_MAX_SAMPLES)." >&2
     exit 1
@@ -89,17 +96,17 @@ if [ "$models" = "all" ]; then
 fi
 
 # Validate the complete selection before launching any evaluation.
-if [[ "$ENABLE_ORACLE_COGMAP" == "true" ]]; then
+if [[ "$ENABLE_ORACLE_COGMAP" != "false" ]]; then
     if [[ "$ENABLE_COGMAP" == "true" ]]; then
-        echo "ENABLE_ORACLE_COGMAP=true and ENABLE_COGMAP=true are mutually exclusive." >&2
+        echo "Set ENABLE_COGMAP=false when ENABLE_ORACLE_COGMAP=$ENABLE_ORACLE_COGMAP." >&2
         exit 1
     fi
     if [[ "$benchmark" != "vsibench" ]]; then
-        echo "ENABLE_ORACLE_COGMAP=true requires --benchmark vsibench." >&2
+        echo "ENABLE_ORACLE_COGMAP=$ENABLE_ORACLE_COGMAP requires --benchmark vsibench." >&2
         exit 1
     fi
     if [[ ${#models[@]} -eq 0 ]]; then
-        echo "ENABLE_ORACLE_COGMAP=true requires a LLaVA-OneVision model." >&2
+        echo "ENABLE_ORACLE_COGMAP=$ENABLE_ORACLE_COGMAP requires a LLaVA-OneVision model." >&2
         exit 1
     fi
 fi
@@ -107,8 +114,8 @@ fi
 cogmap_mode=""
 if [[ "$ENABLE_COGMAP" == "true" ]]; then
     cogmap_mode="ENABLE_COGMAP=true"
-elif [[ "$ENABLE_ORACLE_COGMAP" == "true" ]]; then
-    cogmap_mode="ENABLE_ORACLE_COGMAP=true"
+elif [[ "$ENABLE_ORACLE_COGMAP" != "false" ]]; then
+    cogmap_mode="ENABLE_ORACLE_COGMAP=$ENABLE_ORACLE_COGMAP"
 fi
 if [[ -n "$cogmap_mode" ]]; then
     for model in "${models[@]}"; do
@@ -224,9 +231,9 @@ for model in "${models[@]}"; do
     echo "Start evaluating $model..."
 
     log_samples_suffix="$model"
-    if [[ "$ENABLE_ORACLE_COGMAP" == "true" ]]; then
-        model_args="${model_args},oracle_cogmap=true"
-        log_samples_suffix="${model}_oracle_cogmap"
+    if [[ "$ENABLE_ORACLE_COGMAP" != "false" ]]; then
+        model_args="${model_args},oracle_cogmap=${ENABLE_ORACLE_COGMAP}"
+        log_samples_suffix="${model}_oracle_cogmap_${ENABLE_ORACLE_COGMAP}"
     elif [[ "$ENABLE_COGMAP" == "true" && "$model_family" == "llava_onevision" ]]; then
         model_args="${model_args},use_cogmap=true"
     fi

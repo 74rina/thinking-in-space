@@ -47,7 +47,7 @@ cache hits. Sample logging works without the performance recorder.
 
 ```bash
 DATASET_START=523 DATASET_END=624 \
-ENABLE_COGMAP=false ENABLE_ORACLE_COGMAP=true ENABLE_PERFORMANCE_METRICS=true \
+ENABLE_COGMAP=false ENABLE_ORACLE_COGMAP=A ENABLE_PERFORMANCE_METRICS=true \
 bash evaluate_all_in_one.sh \
     --model llava_one_vision_qwen2_0p5b_ov_32f \
     --num_processes 1 --output_path logs/comparison/oracle
@@ -56,15 +56,22 @@ bash evaluate_all_in_one.sh \
 The example selects the 101 questions from the existing comparison in VSI-Bench
 `full/test`. Use the same zero-based, end-exclusive row range, model, and frame
 settings for Baseline, predicted CogMap, and oracle runs. `ENABLE_ORACLE_COGMAP`
-defaults to `false`. Set it to `true` with `ENABLE_COGMAP=false` for oracle mode.
+defaults to `false`. Set `ENABLE_COGMAP=false` and choose one of these modes.
+
+| Mode | JSON payload |
+|---|---|
+| `A` | Each category maps to all its instance centers as `[x, y]` cells on a 10×10 grid. The grid uses a centered square around the scene's annotated horizontal bounds and indexes cells from 0 to 9. |
+| `B` | Each category maps to its instances' oriented 3D bounding boxes with `centroid`, `axesLengths`, and `normalizedAxes`. |
+| `C` | Every pair of question categories maps to the minimum 3D center-to-center distance in meters across their instances, for example `"chair-table": 0.42`. |
+
 Oracle mode applies to Relative Distance questions in the selected range and
 requires the corresponding scene and object annotations in `data/meta_info`.
+The benchmark asks for distance between closest points. The center-based
+representations in A and C can change which object is closest.
 
-The oracle map gives the reference category and the minimum 3D box-to-box
-distance in meters for each candidate category in question order. The answer
-step receives this JSON and the original video. `cogmap.text` stores the JSON
-supplied to the model. `performance.map` and `map_cache_hit` are `null` for
-oracle samples. End-to-end timing includes reading the annotations and
+The answer step receives the selected JSON and the original video. `cogmap.text`
+stores the JSON supplied to the model. `performance.map` and `map_cache_hit` are
+`null` for oracle samples. End-to-end timing includes reading the annotations and
 computing the map, and generation metrics cover the answer call.
 
 The map token budget defaults to 512 and can be set through the model constructor

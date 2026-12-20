@@ -2,17 +2,19 @@
 
 import json
 from functools import lru_cache
-from itertools import combinations, product
 from pathlib import Path
 
 import numpy as np
 
 from lmms_eval.models.model_utils.cogmap import extract_categories_of_interest
+from lmms_eval.models.model_utils.oracle_cogmap_a import build_oracle_cogmap_a
+from lmms_eval.models.model_utils.oracle_cogmap_b import build_oracle_cogmap_b
+from lmms_eval.models.model_utils.oracle_cogmap_c import build_oracle_cogmap_c
 
 
 _META_INFO_DIR = Path(__file__).resolve().parents[3] / "data" / "meta_info"
 _SUPPORTED_DATASETS = ("arkitscenes", "scannet", "scannetpp")
-_BOUND_SIGNS = {count: np.array(list(product((-1, 1), repeat=count))) for count in range(3, 7)}
+ORACLE_COGMAP_MODES = ("A", "B", "C")
 
 
 @lru_cache(maxsize=len(_SUPPORTED_DATASETS))
@@ -27,65 +29,39 @@ def _load_scene_metadata(dataset):
     return scenes
 
 
-def _read_box(annotation, location):
+def _validate_box(annotation, location, *, use_orientation):
     try:
         center = np.asarray(annotation["centroid"], dtype=float)
-        # Metadata stores consecutive XYZ axis vectors. The solver uses columns.
-        axes = np.asarray(annotation["normalizedAxes"], dtype=float).reshape(3, 3).T
-        half_extents = np.asarray(annotation["axesLengths"], dtype=float) / 2
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"Invalid object center in oracle metadata for {location}") from exc
+    if center.shape != (3,) or not np.isfinite(center).all():
+        raise ValueError(f"Invalid object center in oracle metadata for {location}")
+
+    if not use_orientation:
+        return
+    try:
+        # Metadata stores each XYZ axis vector as one row.
+        axes = np.asarray(annotation["normalizedAxes"], dtype=float).reshape(3, 3)
+        lengths = np.asarray(annotation["axesLengths"], dtype=float)
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError(f"Invalid oriented box in oracle metadata for {location}") from exc
     if (
-        center.shape != (3,)
-        or half_extents.shape != (3,)
-        or not np.isfinite(center).all()
-        or not np.isfinite(half_extents).all()
-        or (half_extents < 0).any()
-        or not np.allclose(axes.T @ axes, np.eye(3), atol=1e-5)
+        lengths.shape != (3,)
+        or not np.isfinite(lengths).all()
+        or (lengths < 0).any()
+        or not np.allclose(axes @ axes.T, np.eye(3), atol=1e-5)
     ):
         raise ValueError(f"Invalid oriented box in oracle metadata for {location}")
-    return center, axes, half_extents
 
 
-def _nearest_box_distance(first, second):
-    first_center, first_axes, first_half_extents = first
-    second_center, second_axes, second_half_extents = second
-    offset = first_center - second_center
-    axes = np.column_stack((first_axes, -second_axes))
-    half_extents = np.concatenate((first_half_extents, second_half_extents))
-
-    # Minimize the squared length of offset + axes @ coordinates with each
-    # coordinate inside its box extent. An optimum can be chosen with at most
-    # three independent free coordinates, since the residual has dimension 3.
-    smallest_squared_distance = float("inf")
-    for free_count in range(4):
-        for free in combinations(range(6), free_count):
-            fixed = tuple(index for index in range(6) if index not in free)
-            fixed_values = _BOUND_SIGNS[len(fixed)] * half_extents[list(fixed)]
-            residuals = offset + fixed_values @ axes[:, fixed].T
-            if free:
-                basis = axes[:, free]
-                coordinates, _, rank, _ = np.linalg.lstsq(basis, -residuals.T, rcond=None)
-                if rank < free_count:
-                    continue
-                bounds = half_extents[list(free), None] + 1e-9
-                feasible = (np.abs(coordinates) <= bounds).all(axis=0)
-                residuals = residuals[feasible] + coordinates[:, feasible].T @ basis.T
-
-            squared_distances = (residuals * residuals).sum(axis=1)
-            smallest_squared_distance = min(smallest_squared_distance, squared_distances.min(initial=float("inf")))
-            if smallest_squared_distance < 1e-18:
-                return 0.0
-
-    return float(np.sqrt(smallest_squared_distance))
-
-
-def build_oracle_cogmap(doc):
-    """Return the reference and its nearest annotated instance distance for each choice."""
+def build_oracle_cogmap(doc, mode):
+    """Read the scene annotations and serialize the requested oracle representation."""
+    if mode not in ORACLE_COGMAP_MODES:
+        raise ValueError(f"Unknown Oracle Cognitive Map mode: {mode!r}")
     categories = extract_categories_of_interest(doc)
     if len(categories) != 5:
         raise ValueError("Oracle Cognitive Map requires four distinct candidates and a distinct reference category")
-    *candidates, reference = categories
+    reference = categories[-1]
 
     dataset = doc.get("dataset")
     scene_name = doc.get("scene_name")
@@ -101,18 +77,21 @@ def build_oracle_cogmap(doc):
         raise ValueError(f"Missing object_bbox mapping in oracle metadata for {location}")
 
     object_boxes = scene["object_bbox"]
-    reference_boxes = object_boxes.get(reference)
-    if not isinstance(reference_boxes, list) or len(reference_boxes) != 1:
-        raise ValueError(f"Expected exactly one instance of reference {reference!r} in oracle metadata for {location}")
-    reference_box = _read_box(reference_boxes[0], f"{location} {reference!r}")
-
-    distances = {}
-    for candidate in candidates:
-        instances = object_boxes.get(candidate)
+    selected_boxes = {}
+    for category in categories:
+        instances = object_boxes.get(category)
         if not isinstance(instances, list) or not instances:
-            raise ValueError(f"Missing instances of candidate {candidate!r} in oracle metadata for {location}")
-        distances[candidate] = min(
-            _nearest_box_distance(reference_box, _read_box(instance, f"{location} {candidate!r} instance {index}"))
-            for index, instance in enumerate(instances)
-        )
-    return json.dumps({"reference": reference, "min_distances_m": distances}, ensure_ascii=False, allow_nan=False)
+            raise ValueError(f"Missing instances of {category!r} in oracle metadata for {location}")
+        if category == reference and len(instances) != 1:
+            raise ValueError(f"Expected exactly one instance of reference {reference!r} in oracle metadata for {location}")
+        for index, instance in enumerate(instances):
+            _validate_box(instance, f"{location} {category!r} instance {index}", use_orientation=mode == "B")
+        selected_boxes[category] = instances
+
+    if mode == "A":
+        cogmap = build_oracle_cogmap_a(object_boxes, selected_boxes)
+    elif mode == "B":
+        cogmap = build_oracle_cogmap_b(selected_boxes)
+    else:
+        cogmap = build_oracle_cogmap_c(selected_boxes)
+    return json.dumps(cogmap, ensure_ascii=False, allow_nan=False)

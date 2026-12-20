@@ -60,13 +60,27 @@ def build_cogmap_prompt(categories):
     return COGMAP_PROMPT_TEMPLATE.format(categories_of_interest=list(categories))
 
 
-def build_cogmap_answer_prompt(cogmap, context, *, oracle=False):
+_ORACLE_MAP_INSTRUCTIONS = {
+    "A": "The map lists the objects' center locations on a 10×10 grid.",
+    "B": (
+        "The map lists the objects' oriented 3D bounding boxes. "
+        "Each box has a centroid and axis lengths in meters, plus three consecutive XYZ axis vectors. "
+        "Measure distances between the closest points of the boxes."
+    ),
+    "C": (
+        "The map lists 3D center-to-center distances in meters. "
+        "Each key names a pair of categories and its value is the shortest center-to-center distance across their instances."
+    ),
+}
+
+
+def build_cogmap_answer_prompt(cogmap, context, *, oracle_mode=False):
     # Keep the entire existing question, options, and answer-format instruction.
-    if oracle:
+    if oracle_mode:
         return (
             f"[Oracle Cognitive Map]\n{cogmap}\n\n"
-            "Use the original video and the map's minimum 3D distances in meters "
-            "from the reference object to each candidate category to answer the following question:\n\n"
+            f"{_ORACLE_MAP_INSTRUCTIONS[oracle_mode]}\n"
+            "Use the original video and this map to answer the following question:\n\n"
             f"{context}"
         )
     return (
