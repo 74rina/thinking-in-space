@@ -22,26 +22,34 @@ duplicates in first-occurrence order, and preserves their spelling. It never
 reads ground truth. Unsupported Relative Distance question formats raise an error.
 
 1. Decode and sample the video using the existing pipeline. The evaluated model
-   generates a map of all instances in the requested categories on a 10×10 grid.
-   Generation uses `temperature=0`, `do_sample=false`, `num_beams=1`, and `top_p=1`.
-2. Send the same video tensor and the complete generated map to a second
-   `model.generate()` call. The prompt includes the reference instruction
-   “According to the original video and the predicted objects' center locations,
-   answer the following question:” followed by the full original context,
-   including all options and the answer-format instruction. This call retains the
-   original answer generation settings. Only its answer is returned for scoring.
+   generates a map of the requested categories on a 10×10 grid using the
+   Appendix B.4 prompt. Generation uses `temperature=0`, `do_sample=false`,
+   `num_beams=1`, and `top_p=1`.
+2. Convert the generated coordinates to the JSON format shared with Oracle A.
+   The JSON lists the requested categories in question order and maps each
+   category to a list of `[x, y]` pairs.
+   Parsing accepts JSON and legacy tuples, and wraps a single pair in a list.
+   Finite coordinates retain their values, including coordinates outside the
+   nominal grid. A category with no usable coordinates gets an empty list.
+   Nonempty output without a readable map produces empty lists for all categories.
+3. Send the same video tensor and the JSON map to a second `model.generate()`
+   call. Predicted CogMap and Oracle A share the `[Cognitive Map]` heading and
+   the same answer instructions. For the same question, only the map payload
+   differs in the answer prompt. The prompt retains the original question,
+   options, and answer format. The second call keeps the original generation
+   settings and returns the answer for scoring.
 
 The per-model, in-memory map cache uses
 `(video_path, tuple(categories), grid_size, max_frames_num, prompt_version)`.
 Identical video/category requests reuse a map; changing either causes a miss.
-Only nonempty, successfully generated text is stored. Empty maps, generation
-errors, and video decoding errors raise errors without falling back to baseline.
+The cache stores the JSON created from nonempty generation output. Blank
+generation output, generation errors, and video decoding errors stop inference.
 There is no persistent map cache, and the existing response cache is separate.
 
 With `--log_samples`, each sample that used a map includes `cogmap.text` in
-`samples_<task>_*.jsonl`. The field contains the generated text supplied to
-the answer model, including any formatting errors, and is also saved on map
-cache hits. Sample logging works without the performance recorder.
+`samples_<task>_*.jsonl`. The field contains the JSON supplied to the answer
+model, including on map cache hits. Sample logging works without the performance
+recorder.
 
 ## Oracle Cognitive Map
 
@@ -54,13 +62,14 @@ bash evaluate_all_in_one.sh \
 ```
 
 The example selects the 101 questions from the existing comparison in VSI-Bench
-`full/test`. Use the same zero-based, end-exclusive row range, model, and frame
-settings for Baseline, predicted CogMap, and oracle runs. `ENABLE_ORACLE_COGMAP`
-defaults to `false`. Set `ENABLE_COGMAP=false` and choose one of these modes.
+`full/test`. Run baseline, predicted CogMap, and Oracle A on the same commit with
+the same zero-based, end-exclusive row range, model, and frame settings.
+`ENABLE_ORACLE_COGMAP` defaults to `false`. Set `ENABLE_COGMAP=false` and choose
+one of these modes.
 
 | Mode | JSON payload |
 |---|---|
-| `A` | Each category maps to all its instance centers as `[x, y]` cells on a 10×10 grid. The grid uses a centered square around the scene's annotated horizontal bounds and indexes cells from 0 to 9. |
+| `A` | The same JSON shape and category order as predicted CogMap, with annotated instance centers as `[x, y]` cells. The grid uses a centered square around the scene's annotated horizontal bounds and indexes cells from 0 to 9. |
 | `B` | Each category maps to its instances' oriented 3D bounding boxes with `centroid`, `axesLengths`, and `normalizedAxes`. |
 | `C` | Every pair of question categories maps to the minimum 3D center-to-center distance in meters across their instances, for example `"chair-table": 0.42`. |
 
@@ -84,15 +93,12 @@ or CLI model arguments, for example:
 This budget is an implementation setting, not a paper hyperparameter. It does
 not replace VSI-Bench's 16-token answer limit.
 
-The paper's experiment uses Gemini-1.5 Pro; this implementation uses
+The paper's experiment uses Gemini-1.5 Pro. This implementation uses
 LLaVA-OneVision and its existing uniformly sampled video frames. The reference
-Gemini adapter retains the map through a chat session, whereas this adapter
-explicitly supplies the map in a fresh second prompt. Both preserve the logical
-map-then-answer sequence. Like the reference, map output is used as text despite
-the prompt's JSON-like coordinate format. Unlike the reference branch's
-conversation serialization, only the final answer is returned, preserving the
-current VSI-Bench evaluation interface and metrics. Direction questions supported
-by the reference branch are outside this implementation's scope.
+Gemini adapter retains the map through a chat session. This adapter supplies the
+map in a fresh second prompt. The VSI-Bench evaluator receives the final answer
+and computes the existing metrics. Direction questions supported by the
+reference branch are outside this implementation's scope.
 
 Run the lightweight tests without downloading or loading a model:
 
@@ -102,6 +108,5 @@ bash -n evaluate_all_in_one.sh
 git diff --check
 ```
 
-The tests execute the adapter methods with mocked model/video dependencies and
-exercise the existing result-processing functions. They do not measure model
-accuracy or replace a GPU inference experiment.
+The tests cover grid-map formatting and shared answer prompts. Measuring model
+accuracy requires a GPU inference run.

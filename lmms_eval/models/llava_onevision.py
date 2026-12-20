@@ -31,6 +31,7 @@ from lmms_eval.models.model_utils.cogmap import (
     build_cogmap_answer_prompt,
     build_cogmap_prompt,
     extract_categories_of_interest,
+    normalize_predicted_cogmap,
 )
 from lmms_eval.models.model_utils.load_video import read_video_pyav
 from lmms_eval.models.model_utils.oracle_cogmap import ORACLE_COGMAP_MODES, build_oracle_cogmap
@@ -554,8 +555,9 @@ class Llava_OneVision(lmms):
             raise RuntimeError(f"Cognitive Map generation failed for video {visual[0]!r}") from exc
         if not isinstance(cogmap, str) or not cogmap.strip():
             raise RuntimeError(f"Cognitive Map generation returned empty text for video {visual[0]!r}")
-        self.cogmap_cache[cache_key] = cogmap
-        return cogmap
+        grid_cogmap = normalize_predicted_cogmap(cogmap, categories)
+        self.cogmap_cache[cache_key] = grid_cogmap
+        return grid_cogmap
 
     def generate_until(self, requests: List[Instance]) -> List[str]:
         res = []

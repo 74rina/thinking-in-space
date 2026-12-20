@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from lmms_eval.models.model_utils.cogmap import extract_categories_of_interest
+from lmms_eval.models.model_utils.cogmap import extract_categories_of_interest, serialize_grid_cogmap
 from lmms_eval.models.model_utils.oracle_cogmap_a import build_oracle_cogmap_a
 from lmms_eval.models.model_utils.oracle_cogmap_b import build_oracle_cogmap_b
 from lmms_eval.models.model_utils.oracle_cogmap_c import build_oracle_cogmap_c
@@ -89,8 +89,8 @@ def build_oracle_cogmap(doc, mode):
         selected_boxes[category] = instances
 
     if mode == "A":
-        cogmap = build_oracle_cogmap_a(object_boxes, selected_boxes)
-    elif mode == "B":
+        return serialize_grid_cogmap(build_oracle_cogmap_a(object_boxes, selected_boxes), categories)
+    if mode == "B":
         cogmap = build_oracle_cogmap_b(selected_boxes)
     else:
         cogmap = build_oracle_cogmap_c(selected_boxes)
