@@ -32,7 +32,6 @@ from lmms_eval.models.model_utils.cogmap import (
     build_cogmap_prompt,
     extract_categories_of_interest,
     normalize_predicted_cogmap,
-    reorder_relative_distance_question,
 )
 from lmms_eval.models.model_utils.load_video import read_video_pyav
 from lmms_eval.models.model_utils.oracle_cogmap import ORACLE_COGMAP_MODES, build_oracle_cogmap
@@ -591,13 +590,12 @@ class Llava_OneVision(lmms):
             task = batched_task[0]
             split = batched_split[0]
             doc = self.task_dict[task][split][batched_doc_id[0]]
-            question_type = doc.get("question_type")
-            use_cogmap = (self.use_cogmap or self.oracle_cogmap) and question_type == "object_rel_distance"
+            use_cogmap = (self.use_cogmap or self.oracle_cogmap) and doc.get("question_type") == "object_rel_distance"
             cogmap = None
             recorder = self.performance_recorder
             sample_scope = recorder.sample(
                 task=task, split=split, doc_id=batched_doc_id[0],
-                question_type=question_type, cogmap_applied=use_cogmap,
+                question_type=doc.get("question_type"), cogmap_applied=use_cogmap,
                 request_context=batched_contexts[0],
                 map_cache_applicable=not self.oracle_cogmap,
             ) if recorder else nullcontext()
@@ -674,14 +672,12 @@ class Llava_OneVision(lmms):
                                 placeholder_count = len(frames) if self.token_strategy == "multiple" else 1
 
                     answer_context = context
-                    if question_type == "object_rel_distance" and not self.use_cogmap:
-                        answer_context = reorder_relative_distance_question(context, doc["question"])
                     if use_cogmap:
                         if task_type != "video":
                             raise RuntimeError("Cognitive Map inference requires video input")
                         if not self.oracle_cogmap:
                             cogmap = self._get_cognitive_map(doc, visual, image_tensor, placeholder_count, measurement=measurement)
-                        answer_context = build_cogmap_answer_prompt(cogmap, answer_context, oracle_mode=self.oracle_cogmap)
+                        answer_context = build_cogmap_answer_prompt(cogmap, context, oracle_mode=self.oracle_cogmap)
 
                     if image_tensor is not None and len(image_tensor) != 0 and DEFAULT_IMAGE_TOKEN not in context:
                         """

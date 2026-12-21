@@ -62,7 +62,6 @@ def build_oracle_cogmap(doc, mode):
     if len(categories) != 5:
         raise ValueError("Oracle Cognitive Map requires four distinct candidates and a distinct reference category")
     reference = categories[-1]
-    categories = [reference, *categories[:-1]]
 
     dataset = doc.get("dataset")
     scene_name = doc.get("scene_name")

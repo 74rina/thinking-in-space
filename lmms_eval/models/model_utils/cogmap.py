@@ -61,18 +61,6 @@ def extract_categories_of_interest(doc):
     return list(dict.fromkeys(categories))
 
 
-def reorder_relative_distance_question(context, question):
-    question = question.strip()
-    match = _DISTANCE_PATTERN.fullmatch(question)
-    if match is None:
-        return context
-    reference_first_question = (
-        "Measuring from the closest point of each object, which is the closest to the {category} among these objects "
-        "({choice_a}, {choice_b}, {choice_c}, {choice_d})?"
-    ).format(**match.groupdict())
-    return context.replace(question, reference_first_question, 1)
-
-
 def build_cogmap_prompt(categories):
     return COGMAP_PROMPT_TEMPLATE.format(categories_of_interest=list(categories))
 
