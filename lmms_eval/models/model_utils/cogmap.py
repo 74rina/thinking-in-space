@@ -9,23 +9,12 @@ import json
 import math
 import re
 
+from lmms_eval.vsibench_text import OBJ_REL_DISTANCE_TEMPLATE as OBJ_REL_DISTANCE_TEMPLATE, match_relative_distance_question
+
 
 COGMAP_GRID_SIZE = 10
 COGMAP_PROMPT_VERSION = "appendix-b4-v1"
 
-OBJ_REL_DISTANCE_TEMPLATE = (
-    "Measuring from the closest point of each object, which of these objects "
-    "({choice_a}, {choice_b}, {choice_c}, {choice_d}) is the closest to the {category}?"
-)
-
-_CATEGORY_FIELDS = ("choice_a", "choice_b", "choice_c", "choice_d", "category")
-_distance_pattern = re.escape(OBJ_REL_DISTANCE_TEMPLATE)
-for _field in _CATEGORY_FIELDS:
-    _capture = r".+?" if _field == "category" else r"[^,]+?"
-    _distance_pattern = _distance_pattern.replace(re.escape("{" + _field + "}"), "(?P<" + _field + ">" + _capture + ")")
-# Accept formatting whitespace without stripping punctuation inside object names.
-_distance_pattern = _distance_pattern.replace(r"\ ", r"\s+").replace(r",\s+", r",\s*")
-_DISTANCE_PATTERN = re.compile(_distance_pattern)
 # Match braces separately from quoted strings, including escaped quotes.
 _MAP_TOKEN = re.compile(r"""[{}]|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.DOTALL)
 
@@ -52,10 +41,10 @@ def extract_categories_of_interest(doc):
     """
     if doc.get("question_type") != "object_rel_distance":
         raise ValueError("Cognitive Maps support only object_rel_distance questions")
-    match = _DISTANCE_PATTERN.fullmatch(doc["question"].strip())
+    match = match_relative_distance_question(doc["question"])
     if match is None:
         raise ValueError("Cannot extract Cognitive Map categories from the VSI-Bench Relative Distance question")
-    categories = [match.group(field).strip() for field in _CATEGORY_FIELDS]
+    categories = [category.strip() for category in match.groups()]
     if any(not category for category in categories):
         raise ValueError("Cognitive Map categories must be nonempty")
     return list(dict.fromkeys(categories))

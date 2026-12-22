@@ -243,30 +243,27 @@ for model in "${models[@]}"; do
 
     if [ "$launcher" = "python" ]; then
         export LMMS_EVAL_LAUNCHER="python"
-        evaluate_script="python \
-            "
+        evaluate_script=(python)
     elif [ "$launcher" = "accelerate" ]; then
         export LMMS_EVAL_LAUNCHER="accelerate"
-        evaluate_script="accelerate launch \
-            --num_processes=$num_processes \
-            "
+        evaluate_script=(accelerate launch "--num_processes=$num_processes")
     fi
 
-    evaluate_script="$evaluate_script -m $inference_module \
-        --model $model_family \
-        --model_args $model_args \
-        --tasks $benchmark \
-        --batch_size 1 \
-        --log_samples \
-        --log_samples_suffix $log_samples_suffix \
-        --output_path $output_path/$benchmark \
-        "
+    evaluate_script+=(
+        -m "$inference_module"
+        --model "$model_family"
+        --model_args "$model_args"
+        --tasks "$benchmark"
+        --batch_size 1
+        --log_samples
+        --log_samples_suffix "$log_samples_suffix"
+        --output_path "$output_path/$benchmark"
+    )
 
     if [ -n "$limit" ]; then
-        evaluate_script="$evaluate_script \
-            --limit $limit \
-        "
+        evaluate_script+=(--limit "$limit")
     fi
-    echo $evaluate_script
-    eval $evaluate_script
+    printf '%q ' "${evaluate_script[@]}"
+    printf '\n'
+    "${evaluate_script[@]}"
 done

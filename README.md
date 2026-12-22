@@ -117,6 +117,29 @@ DATASET_START=100 DATASET_END=200 bash evaluate_all_in_one.sh \
 
 The defaults are `0` and the dataset length. `DATASET_END` is clipped to the dataset length; invalid or empty ranges raise an error. Selection uses the original row order, before optional shuffling. Omit `--limit` to evaluate the entire selected range; when supplied, it further limits the selected rows. Partial-range scores average only the categories present, including the available easy/medium/hard direction categories.
 
+### Relative Distance candidate order
+
+Run the LLaVA-OneVision Qwen2 0.5B baseline on rows `[523, 624)` with one GPU
+and 32 video frames. The four orders (`ABCD`, `BDAC`, `DCBA`, `CADB`) apply to
+the candidate names in the question. Each prompt uses the original reference
+object, labeled `Options:` block, and answer key.
+
+```bash
+python3 -m tools.vsibench_candidate_order --output-dir logs/vsibench-candidate-order
+```
+
+Add `--baseline-samples /path/to/samples_vsibench_TIMESTAMP.jsonl` to reuse
+the original `ABCD` predictions. Keep the corresponding `results_TIMESTAMP.json`
+beside that file so the experiment can check its model settings. This requires
+303 new predictions. A fresh run produces 404 predictions.
+
+The output directory holds the per-order sample and result logs, a 404-row
+`comparison.csv`, a per-order `summary.csv`, and a `manifest.json` with the
+source logs and model settings. The CSV reports question positions from 1 to 4
+and includes each question's `ABCD` answer for paired comparisons. Rerun the
+same command to reuse completed orders or add `--analyze-only` to rebuild the
+CSVs from completed logs.
+
 > Note: The evaluation results for open-source models may differ slightly from our tables due to additional data refinement. We will update the tables and our paper soon.
 
 ## Limitations
