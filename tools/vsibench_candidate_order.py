@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 
-from lmms_eval.vsibench_text import CANDIDATE_ORDER_ENV, CANDIDATE_ORDERS, OPTION_LABELS, fuzzy_matching, reorder_relative_distance_question
+from lmms_eval.vsibench_text import CANDIDATE_ORDER_ENV, CANDIDATE_ORDERS, OPTION_LABELS, REFERENCE_FIRST_ENV, fuzzy_matching, reorder_relative_distance_question
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -115,6 +115,7 @@ def evaluate_order(output_dir, order, baseline, analyze_only):
     env.update(
         {
             CANDIDATE_ORDER_ENV: order,
+            REFERENCE_FIRST_ENV: "false",
             "DATASET_START": str(DATASET_START),
             "DATASET_END": str(DATASET_END),
             "ENABLE_COGMAP": "false",

@@ -26,7 +26,7 @@ reads ground truth. Unsupported Relative Distance question formats raise an erro
    Appendix B.4 prompt. Generation uses `temperature=0`, `do_sample=false`,
    `num_beams=1`, and `top_p=1`.
 2. Convert the generated coordinates to the JSON format shared with Oracle A.
-   The JSON lists the requested categories in question order and maps each
+   The JSON lists the requested categories in map prompt order and maps each
    category to a list of `[x, y]` pairs.
    Parsing accepts JSON and legacy tuples, and wraps a single pair in a list.
    Finite coordinates retain their values, including coordinates outside the
@@ -50,6 +50,32 @@ With `--log_samples`, each sample that used a map includes `cogmap.text` in
 `samples_<task>_*.jsonl`. The field contains the JSON supplied to the answer
 model, including on map cache hits. Sample logging works without the performance
 recorder.
+
+## Reference-first comparison
+
+Set `VSIBENCH_REFERENCE_FIRST=true` to put the reference object before the four
+candidate names in the answer question. Both runs use the same question and
+labeled A–D options. In the CogMap run, the map-generation prompt and the JSON
+map in the answer prompt also list the reference first, followed by the
+candidates in question order.
+
+The commands below run the same 101 Relative Distance questions with
+LLaVA-OneVision Qwen2 0.5B and 32 video frames in both conditions.
+
+```bash
+(
+    set -e
+    for use_cogmap in false true; do
+        DATASET_START=523 DATASET_END=624 VSIBENCH_REFERENCE_FIRST=true \
+        VSIBENCH_CANDIDATE_ORDER=ABCD ENABLE_COGMAP="$use_cogmap" \
+        ENABLE_ORACLE_COGMAP=false ENABLE_SELF_EXPLANATION=false \
+        bash evaluate_all_in_one.sh \
+            --model llava_one_vision_qwen2_0p5b_ov_32f --benchmark vsibench \
+            --num_processes 1 --num_frames 32 \
+            --output_path "logs/reference-first/cogmap-$use_cogmap"
+    done
+)
+```
 
 ## Oracle Cognitive Map
 

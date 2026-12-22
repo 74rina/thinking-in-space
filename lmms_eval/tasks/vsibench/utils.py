@@ -11,7 +11,7 @@ from collections import OrderedDict
 import datasets
 
 from lmms_eval.utils import select_dataset_range
-from lmms_eval.vsibench_text import CANDIDATE_ORDER_ENV, fuzzy_matching, reorder_relative_distance_question
+from lmms_eval.vsibench_text import CANDIDATE_ORDER_ENV, REFERENCE_FIRST_ENV, format_reference_first_question, fuzzy_matching, reorder_relative_distance_question
 
 MCA_QUESTION_TYPES = [
     "object_rel_direction_easy",
@@ -61,9 +61,12 @@ def vsibench_doc_to_visual(doc):
 
 def vsibench_doc_to_text(doc, lmms_eval_specific_kwargs=None):
     question = doc["question"]
-    candidate_order = os.getenv(CANDIDATE_ORDER_ENV)
-    if candidate_order and doc["question_type"] == "object_rel_distance":
-        question = reorder_relative_distance_question(doc, candidate_order)
+    if doc["question_type"] == "object_rel_distance":
+        candidate_order = os.getenv(CANDIDATE_ORDER_ENV)
+        if candidate_order:
+            question = reorder_relative_distance_question(doc, candidate_order)
+        if os.getenv(REFERENCE_FIRST_ENV) == "true":
+            question = format_reference_first_question(question)
         
     pre_prompt = lmms_eval_specific_kwargs.get("pre_prompt", "") or "These are frames of a video."
     

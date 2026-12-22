@@ -9,7 +9,7 @@ import json
 import math
 import re
 
-from lmms_eval.vsibench_text import OBJ_REL_DISTANCE_TEMPLATE as OBJ_REL_DISTANCE_TEMPLATE, match_relative_distance_question
+from lmms_eval.vsibench_text import OBJ_REL_DISTANCE_TEMPLATE as OBJ_REL_DISTANCE_TEMPLATE, match_relative_distance_question, reorder_relative_distance_question
 
 
 COGMAP_GRID_SIZE = 10
@@ -33,7 +33,7 @@ STRICTLY follow this JSON format:
 {{"category name": [(x_1, y_1), ...], ...}}"""
 
 
-def extract_categories_of_interest(doc):
+def extract_categories_of_interest(doc, *, reference_first=False, candidate_order=None):
     """Read the four candidates and reference object, never ground truth.
 
     Keep their spelling and first-occurrence order, removing exact duplicates.
@@ -41,12 +41,16 @@ def extract_categories_of_interest(doc):
     """
     if doc.get("question_type") != "object_rel_distance":
         raise ValueError("Cognitive Maps support only object_rel_distance questions")
-    match = match_relative_distance_question(doc["question"])
+    question = reorder_relative_distance_question(doc, candidate_order) if candidate_order else doc["question"]
+    match = match_relative_distance_question(question)
     if match is None:
         raise ValueError("Cannot extract Cognitive Map categories from the VSI-Bench Relative Distance question")
     categories = [category.strip() for category in match.groups()]
     if any(not category for category in categories):
         raise ValueError("Cognitive Map categories must be nonempty")
+    if reference_first:
+        *candidates, reference = categories
+        categories = [reference, *candidates]
     return list(dict.fromkeys(categories))
 
 

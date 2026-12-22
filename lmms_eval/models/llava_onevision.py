@@ -2,6 +2,7 @@ import copy
 import json
 import logging
 import math
+import os
 import re
 import warnings
 from contextlib import contextmanager, nullcontext
@@ -35,6 +36,7 @@ from lmms_eval.models.model_utils.cogmap import (
 )
 from lmms_eval.models.model_utils.load_video import read_video_pyav
 from lmms_eval.models.model_utils.oracle_cogmap import ORACLE_COGMAP_MODES, build_oracle_cogmap
+from lmms_eval.vsibench_text import CANDIDATE_ORDER_ENV, REFERENCE_FIRST_ENV
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
@@ -506,7 +508,12 @@ class Llava_OneVision(lmms):
         if not visual or len(visual) != 1 or not isinstance(visual[0], str):
             raise RuntimeError("Cognitive Map generation requires one VSI-Bench video path")
         with measurement.phase("cogmap_cache_lookup") if measurement else nullcontext():
-            categories = extract_categories_of_interest(doc)
+            reference_first = os.getenv(REFERENCE_FIRST_ENV) == "true"
+            categories = extract_categories_of_interest(
+                doc,
+                reference_first=reference_first,
+                candidate_order=os.getenv(CANDIDATE_ORDER_ENV) if reference_first else None,
+            )
             cache_key = (visual[0], tuple(categories), COGMAP_GRID_SIZE, self.max_frames_num, COGMAP_PROMPT_VERSION)
             if cache_key in self.cogmap_cache:
                 if measurement:
