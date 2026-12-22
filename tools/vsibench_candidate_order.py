@@ -7,7 +7,7 @@ import os
 import subprocess
 from dataclasses import dataclass, replace
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 
 from lmms_eval.vsibench_text import CANDIDATE_ORDER_ENV, CANDIDATE_ORDERS, OPTION_LABELS, fuzzy_matching, reorder_relative_distance_question
 
@@ -35,11 +35,18 @@ class Run:
 
 
 def request_argument(sample, index):
-    return sample["arguments"][f"gen_args_{index}"]["arg_0"]
+    arguments = sample["arguments"]
+    if isinstance(arguments, list):
+        return arguments[index]
+    return arguments[f"gen_args_{index}"]["arg_0"]
 
 
 def read_run(samples_path, order, baseline):
-    results_path = samples_path.with_name(samples_path.stem.replace("samples_vsibench_", "results_", 1) + ".json")
+    is_jsonl = samples_path.suffix == ".jsonl"
+    if is_jsonl:
+        results_path = samples_path.with_name(samples_path.stem.replace("samples_vsibench_", "results_", 1) + ".json")
+    else:
+        results_path = samples_path.with_name("results.json")
     results = json.loads(results_path.read_text(encoding="utf-8"))
     config = results["config"]
     model_args = dict(part.split("=", 1) for part in config["model_args"].split(",") if part)
@@ -53,10 +60,11 @@ def read_run(samples_path, order, baseline):
 
     samples = {}
     with samples_path.open(encoding="utf-8") as stream:
-        for line in stream:
-            if not line.strip():
-                continue
-            sample = json.loads(line)
+        if is_jsonl:
+            records = (json.loads(line) for line in stream if line.strip())
+        else:
+            records = json.load(stream)["logs"]
+        for sample in records:
             doc = sample["doc"]
             question_id = doc["id"]
             location = f"{samples_path}, question {question_id}"
@@ -91,7 +99,7 @@ def read_run(samples_path, order, baseline):
 
 
 def find_samples(directory):
-    paths = sorted(directory.rglob("samples_vsibench_*.jsonl"))
+    paths = [*directory.rglob("vsibench.json"), *directory.rglob("samples_vsibench_*.jsonl")]
     if len(paths) != 1:
         raise ValueError(f"{directory}: expected exactly one VSI-Bench sample log, found {len(paths)}")
     return paths[0]
@@ -116,22 +124,22 @@ def evaluate_order(output_dir, order, baseline, analyze_only):
             "ENABLE_PROFILER": "false",
         }
     )
-    print(f"Evaluating question order {order}", flush=True)
-    with TemporaryDirectory(dir=output_dir, prefix=f".{order}-") as staging_dir:
-        staging = Path(staging_dir)
-        subprocess.run(
-            ["bash", "evaluate_all_in_one.sh", "--model", MODEL, "--num_processes", "1", "--output_path", str(staging)],
-            cwd=REPO_ROOT,
-            env=env,
-            check=True,
-        )
-        run = read_run(find_samples(staging), order, baseline)
-        staging.rename(destination)
-        return replace(
-            run,
-            samples_path=destination / run.samples_path.relative_to(staging),
-            results_path=destination / run.results_path.relative_to(staging),
-        )
+    # Keep raw evaluator files available when a run or its validation fails.
+    staging = Path(mkdtemp(dir=output_dir, prefix=f".{order}-"))
+    print(f"Evaluating question order {order}. Logs for this attempt: {staging}", flush=True)
+    subprocess.run(
+        ["bash", "evaluate_all_in_one.sh", "--model", MODEL, "--num_processes", "1", "--output_path", str(staging)],
+        cwd=REPO_ROOT,
+        env=env,
+        check=True,
+    )
+    run = read_run(find_samples(staging), order, baseline)
+    staging.rename(destination)
+    return replace(
+        run,
+        samples_path=destination / run.samples_path.relative_to(staging),
+        results_path=destination / run.results_path.relative_to(staging),
+    )
 
 
 def answer_label(sample):
@@ -226,7 +234,7 @@ def write_analysis(output_dir, runs, reused_baseline):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path)
-    parser.add_argument("--baseline-samples", type=Path, help="Reuse an existing ABCD samples_vsibench_*.jsonl with its adjacent results JSON.")
+    parser.add_argument("--baseline-samples", type=Path, help="Reuse an existing ABCD vsibench.json or samples_vsibench_*.jsonl with its adjacent results JSON.")
     parser.add_argument("--analyze-only", action="store_true", help="Read completed runs without running inference.")
     args = parser.parse_args()
 

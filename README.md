@@ -128,17 +128,18 @@ object, labeled `Options:` block, and answer key.
 python3 -m tools.vsibench_candidate_order --output-dir logs/vsibench-candidate-order
 ```
 
-Add `--baseline-samples /path/to/samples_vsibench_TIMESTAMP.jsonl` to reuse
-the original `ABCD` predictions. Keep the corresponding `results_TIMESTAMP.json`
-beside that file so the experiment can check its model settings. This requires
-303 new predictions. A fresh run produces 404 predictions.
+Add `--baseline-samples /path/to/vsibench.json` to reuse the original `ABCD`
+predictions with their adjacent `results.json`. The runner also accepts
+`samples_vsibench_TIMESTAMP.jsonl` with its adjacent `results_TIMESTAMP.json`.
+Reusing `ABCD` requires 303 new predictions. A fresh run produces 404 predictions.
 
 The output directory holds the per-order sample and result logs, a 404-row
 `comparison.csv`, a per-order `summary.csv`, and a `manifest.json` with the
 source logs and model settings. The CSV reports question positions from 1 to 4
 and includes each question's `ABCD` answer for paired comparisons. Rerun the
 same command to reuse completed orders or add `--analyze-only` to rebuild the
-CSVs from completed logs.
+CSVs from completed logs. If an attempt fails, its files remain in the attempt
+directory printed at launch.
 
 > Note: The evaluation results for open-source models may differ slightly from our tables due to additional data refinement. We will update the tables and our paper soon.
 
