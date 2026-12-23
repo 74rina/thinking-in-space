@@ -50,6 +50,8 @@ benchmark=vsibench
 output_path=logs/$(TZ="America/New_York" date "+%Y%m%d")
 num_processes=4
 num_frames=32
+sampling_method=""
+sampling_cache_dir=""
 launcher=accelerate
 
 available_models="llava_one_vision_qwen2_0p5b_ov_32f,llava_one_vision_qwen2_7b_ov_32f,llava_next_video_7b_qwen2_32f,llama3_vila1p5_8b_32f,llama3_longvila_8b_128frames_32f,longva_7b_32f,internvl2_2b_8f,internvl2_8b_8f"
@@ -70,6 +72,24 @@ while [[ $# -gt 0 ]]; do
             exit 1
         fi
         num_frames="$2"
+        shift 2
+        ;;
+    --sampling_method)
+        case "${2:-}" in
+            uniform|motion|spatial|question) sampling_method="$2" ;;
+            *)
+                echo "--sampling_method requires uniform, motion, spatial, or question." >&2
+                exit 1
+                ;;
+        esac
+        shift 2
+        ;;
+    --sampling_cache_dir)
+        if [[ -z "${2:-}" || "$2" == --* || "$2" == *,* ]]; then
+            echo "--sampling_cache_dir requires a directory path without commas." >&2
+            exit 1
+        fi
+        sampling_cache_dir="$2"
         shift 2
         ;;
     --model)
@@ -118,11 +138,31 @@ elif [[ "$ENABLE_ORACLE_COGMAP" != "false" ]]; then
     cogmap_mode="ENABLE_ORACLE_COGMAP=$ENABLE_ORACLE_COGMAP"
 fi
 if [[ -n "$cogmap_mode" ]]; then
+    if [[ -n "$sampling_method" && "$sampling_method" != "uniform" ]]; then
+        echo "--sampling_method $sampling_method requires baseline inference. Set ENABLE_COGMAP=false and ENABLE_ORACLE_COGMAP=false." >&2
+        exit 1
+    fi
     for model in "${models[@]}"; do
         case "$model" in
             llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_7b_ov_32f_4bit|llava_one_vision_qwen2_72b_ov_32f) ;;
             *)
                 echo "$cogmap_mode is supported only for LLaVA-OneVision; unsupported model: $model" >&2
+                exit 1
+                ;;
+        esac
+    done
+fi
+
+if [[ -n "$sampling_method" || -n "$sampling_cache_dir" ]]; then
+    if [[ ${#models[@]} -eq 0 ]]; then
+        echo "Frame sampling options require a LLaVA-OneVision --model." >&2
+        exit 1
+    fi
+    for model in "${models[@]}"; do
+        case "$model" in
+            llava_one_vision_qwen2_0p5b_ov_32f|llava_one_vision_qwen2_7b_ov_32f|llava_one_vision_qwen2_7b_ov_32f_4bit|llava_one_vision_qwen2_72b_ov_32f) ;;
+            *)
+                echo "Frame sampling options require LLaVA-OneVision; unsupported model: $model" >&2
                 exit 1
                 ;;
         esac
@@ -240,33 +280,37 @@ for model in "${models[@]}"; do
     if [[ "$model_family" == "llava_onevision" && ( "$ENABLE_PERFORMANCE_METRICS" == "true" || "$ENABLE_PROFILER" == "true" ) ]]; then
         model_args="${model_args},enable_performance_metrics=${ENABLE_PERFORMANCE_METRICS},enable_profiler=${ENABLE_PROFILER},profiler_max_samples=${PROFILER_MAX_SAMPLES}"
     fi
+    if [[ -n "$sampling_method" ]]; then
+        model_args="${model_args},sampling_method=${sampling_method}"
+        log_samples_suffix="${log_samples_suffix}_${sampling_method}"
+    fi
+    if [[ -n "$sampling_cache_dir" ]]; then
+        model_args="${model_args},sampling_cache_dir=${sampling_cache_dir}"
+    fi
 
     if [ "$launcher" = "python" ]; then
         export LMMS_EVAL_LAUNCHER="python"
-        evaluate_script="python \
-            "
+        evaluate_script=(python)
     elif [ "$launcher" = "accelerate" ]; then
         export LMMS_EVAL_LAUNCHER="accelerate"
-        evaluate_script="accelerate launch \
-            --num_processes=$num_processes \
-            "
+        evaluate_script=(accelerate launch "--num_processes=$num_processes")
     fi
 
-    evaluate_script="$evaluate_script -m $inference_module \
-        --model $model_family \
-        --model_args $model_args \
-        --tasks $benchmark \
-        --batch_size 1 \
-        --log_samples \
-        --log_samples_suffix $log_samples_suffix \
-        --output_path $output_path/$benchmark \
-        "
+    evaluate_script+=(
+        -m "$inference_module"
+        --model "$model_family"
+        --model_args "$model_args"
+        --tasks "$benchmark"
+        --batch_size 1
+        --log_samples
+        --log_samples_suffix "$log_samples_suffix"
+        --output_path "$output_path/$benchmark"
+    )
 
     if [ -n "$limit" ]; then
-        evaluate_script="$evaluate_script \
-            --limit $limit \
-        "
+        evaluate_script+=(--limit "$limit")
     fi
-    echo $evaluate_script
-    eval $evaluate_script
+    printf '%q ' "${evaluate_script[@]}"
+    printf '\n'
+    "${evaluate_script[@]}"
 done
