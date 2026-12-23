@@ -2,10 +2,12 @@ import copy
 import json
 import logging
 import math
+import os
 import re
 import warnings
 from contextlib import contextmanager, nullcontext
 from datetime import timedelta
+from pathlib import Path
 from typing import List, Optional, Tuple, Union
 from unittest.mock import patch
 
@@ -24,7 +26,7 @@ from lmms_eval import utils
 from lmms_eval.api.instance import Instance
 from lmms_eval.api.model import lmms
 from lmms_eval.api.registry import register_model
-from lmms_eval.performance import PerformanceRecorder
+from lmms_eval.models.model_utils.clip_sampler import DEFAULT_CLIP_BATCH_SIZE, ClipSampler
 from lmms_eval.models.model_utils.cogmap import (
     COGMAP_GRID_SIZE,
     COGMAP_PROMPT_VERSION,
@@ -33,8 +35,18 @@ from lmms_eval.models.model_utils.cogmap import (
     extract_categories_of_interest,
     normalize_predicted_cogmap,
 )
+from lmms_eval.models.model_utils.frame_sampling import (
+    CLIP_METHODS,
+    DEFAULT_CANDIDATE_FRAMES,
+    decode_frames,
+    no_timing,
+    sample_frames,
+    validate_sampling_method,
+)
 from lmms_eval.models.model_utils.load_video import read_video_pyav
 from lmms_eval.models.model_utils.oracle_cogmap import ORACLE_COGMAP_MODES, build_oracle_cogmap
+from lmms_eval.models.model_utils.sampling_cache import SamplingCache
+from lmms_eval.performance import PerformanceRecorder
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
@@ -128,6 +140,12 @@ class Llava_OneVision(lmms):
         profiler_max_samples: int = 3,
         load_4bit: bool = False,
         oracle_cogmap: Union[bool, str] = False,
+        sampling_method: str = "uniform",
+        sampling_candidate_frames: int = DEFAULT_CANDIDATE_FRAMES,
+        sampling_clip_device: str = "cpu",
+        sampling_clip_batch_size: int = DEFAULT_CLIP_BATCH_SIZE,
+        sampling_cache: bool = True,
+        sampling_cache_dir: Optional[str] = None,
         **kwargs,
     ) -> None:
         super().__init__()
@@ -142,6 +160,21 @@ class Llava_OneVision(lmms):
             raise ValueError("oracle_cogmap must be false, A, B, or C")
         if use_cogmap and oracle_cogmap:
             raise ValueError("use_cogmap and oracle_cogmap are mutually exclusive")
+        validate_sampling_method(sampling_method)
+        if sampling_method != "uniform" and (use_cogmap or oracle_cogmap or video_decode_backend != "decord"):
+            raise ValueError("Motion, spatial and question sampling require baseline inference with video_decode_backend=decord")
+        if isinstance(sampling_candidate_frames, bool) or not isinstance(sampling_candidate_frames, int) or sampling_candidate_frames <= 0:
+            raise ValueError("sampling_candidate_frames must be a positive integer")
+        if sampling_clip_device not in ("cpu", "cuda"):
+            raise ValueError("sampling_clip_device must be cpu or cuda")
+        if isinstance(sampling_clip_batch_size, bool) or not isinstance(sampling_clip_batch_size, int) or sampling_clip_batch_size <= 0:
+            raise ValueError("sampling_clip_batch_size must be a positive integer")
+        if not isinstance(sampling_cache, bool):
+            raise ValueError("sampling_cache must be a boolean")
+        self.sampling_method = sampling_method
+        self.sampling_candidate_frames = sampling_candidate_frames
+        self.clip_sampler = None
+        self.sampling_cache = None
         if isinstance(cogmap_max_new_tokens, bool) or not isinstance(cogmap_max_new_tokens, int) or cogmap_max_new_tokens <= 0:
             raise ValueError("cogmap_max_new_tokens must be a positive integer")
         self.use_cogmap = use_cogmap
@@ -172,6 +205,14 @@ class Llava_OneVision(lmms):
         else:
             self._device = torch.device(f"cuda:{accelerator.local_process_index}")
             self.device_map = f"cuda:{accelerator.local_process_index}"
+
+        if sampling_method in CLIP_METHODS:
+            if sampling_clip_device == "cuda" and self.device.type != "cuda":
+                raise ValueError("sampling_clip_device=cuda requires a CUDA LLaVA-OneVision device")
+            self.clip_sampler = ClipSampler(self.device if sampling_clip_device == "cuda" else "cpu", sampling_clip_batch_size)
+            if sampling_cache:
+                default_directory = Path(os.getenv("HF_HOME", "~/.cache/huggingface")) / "lmms_eval_frame_features"
+                self.sampling_cache = SamplingCache(sampling_cache_dir or default_directory)
 
         llava_model_args = {
             "multimodal": True,
@@ -290,11 +331,31 @@ class Llava_OneVision(lmms):
             self._world_size = 1
 
         if enable_performance_metrics or enable_profiler:
+            sampling_configuration = None
+            if video_decode_backend == "decord" and not (use_cogmap or oracle_cogmap):
+                sampling_configuration = {
+                    "method": sampling_method,
+                    "frame_budget": max_frames_num,
+                    "candidate_frame_budget": max(max_frames_num or 0, sampling_candidate_frames),
+                    "candidate_grid": "uniform with baseline frame indices",
+                    "decoder": video_decode_backend,
+                    "device": str(self.device),
+                    "cuda_device_name": torch.cuda.get_device_name(self.device) if self.device.type == "cuda" and torch.cuda.is_available() else None,
+                    "dataset_selection": {
+                        "start": os.getenv("DATASET_START", "0"),
+                        "end_exclusive": os.getenv("DATASET_END"),
+                        "shuffle": bool(os.getenv("LMMS_EVAL_SHUFFLE_DOCS")),
+                    },
+                    "clip": self.clip_sampler.cache_settings if self.clip_sampler is not None else None,
+                    "clip_image_cache_directory": str(self.sampling_cache.directory) if self.sampling_cache is not None else None,
+                    "clip_image_cache_max_bytes": self.sampling_cache.max_bytes if self.sampling_cache is not None else None,
+                }
             self.performance_recorder = PerformanceRecorder(
                 enable_metrics=enable_performance_metrics,
                 enable_profiler=enable_profiler,
                 max_samples=profiler_max_samples,
                 device=self.device,
+                sampling_configuration=sampling_configuration,
             )
             self.performance_recorder.validate_model(self.model)
 
@@ -368,7 +429,8 @@ class Llava_OneVision(lmms):
         pbar = tqdm(total=len(requests), disable=(self.rank != 0), desc="Model Responding")
 
         for contexts, doc_to_target, doc_to_visual, doc_id, task, split in [reg.args for reg in requests]:
-            visual = doc_to_visual(self.task_dict[task][split][doc_id])
+            doc = self.task_dict[task][split][doc_id]
+            visual = doc_to_visual(doc)
 
             if visual is None or visual == []:
                 visual = None
@@ -406,13 +468,15 @@ class Llava_OneVision(lmms):
                     image_tensor = []
                     try:
                         if self.video_decode_backend == "decord":
-                            frames = self.load_video(visual, self.max_frames_num)
+                            frames = self.load_video(visual, self.max_frames_num, question=doc.get("question") if self.sampling_method == "question" else None)
                         elif self.video_decode_backend == "pyav":
                             frames = read_video_pyav(visual[0], num_frm=self.max_frames_num)
                         image_tensor.append(self._preprocess_video_frames(frames))
                     except Exception as e:
                         if self.load_4bit and isinstance(e, torch.cuda.OutOfMemoryError):
                             raise torch.cuda.OutOfMemoryError(f"CUDA out of memory during video preprocessing for {visual[0]!r}") from e
+                        if self.sampling_method != "uniform":
+                            raise
                         eval_logger.error(f"Error {e} in loading video")
                         image_tensor = None
 
@@ -482,16 +546,37 @@ class Llava_OneVision(lmms):
                 new_list.append(j)
         return new_list
 
-    def load_video(self, video_path, max_frames_num):
-        if type(video_path) == str:
-            vr = VideoReader(video_path, ctx=cpu(0))
-        else:
-            vr = VideoReader(video_path[0], ctx=cpu(0))
-        total_frame_num = len(vr)
-        uniform_sampled_frames = np.linspace(0, total_frame_num - 1, max_frames_num, dtype=int)
-        frame_idx = uniform_sampled_frames.tolist()
-        spare_frames = vr.get_batch(frame_idx).asnumpy()
-        return spare_frames  # (frames, height, width, channels)
+    def load_video(self, video_path, max_frames_num, *, question=None, measurement=None):
+        path = video_path if isinstance(video_path, (str, os.PathLike)) else video_path[0]
+        path = os.fspath(path)
+        if self.use_cogmap or self.oracle_cogmap:
+            reader = VideoReader(path, ctx=cpu(0))
+            indices = np.linspace(0, len(reader) - 1, max_frames_num, dtype=int)
+            return decode_frames(reader, indices)
+
+        phase = measurement.timed if measurement is not None else no_timing
+        if measurement is not None:
+            measurement.start_video()
+        with phase("video_decode"):
+            reader = VideoReader(path, ctx=cpu(0))
+        with phase("sampling"):
+            selection = sample_frames(
+                reader,
+                max_frames_num,
+                self.sampling_method,
+                candidate_frames=self.sampling_candidate_frames,
+                question=question,
+                clip_sampler=self.clip_sampler,
+                cache=self.sampling_cache,
+                video_path=path,
+                phase=phase,
+            )
+        if not len(selection.indices):
+            raise ValueError(f"Video has no frames to sample: {path}")
+        frames = decode_frames(reader, selection.indices, phase)
+        if measurement is not None:
+            measurement.record_frame_selection(path, self.sampling_method, selection)
+        return frames
 
     def _preprocess_video_frames(self, frames):
         pixels = self._image_processor.preprocess(frames, return_tensors="pt")["pixel_values"]
@@ -654,22 +739,30 @@ class Llava_OneVision(lmms):
 
                             elif type(visual[0]) == str:  # For video task
                                 image_tensor = []
+                                placeholder_count = 0
                                 try:
                                     if self.video_decode_backend == "decord":
-                                        frames = self.load_video(visual, self.max_frames_num)
+                                        frames = self.load_video(
+                                            visual,
+                                            self.max_frames_num,
+                                            question=doc.get("question") if self.sampling_method == "question" else None,
+                                            measurement=measurement,
+                                        )
                                     elif self.video_decode_backend == "pyav":
                                         frames = read_video_pyav(visual[0], num_frm=self.max_frames_num)
                                     image_tensor.append(self._preprocess_video_frames(frames))
+                                    placeholder_count = len(frames) if self.token_strategy == "multiple" else 1
                                 except Exception as e:
                                     if self.load_4bit and isinstance(e, torch.cuda.OutOfMemoryError):
                                         raise torch.cuda.OutOfMemoryError(f"CUDA out of memory during video preprocessing for {visual[0]!r}") from e
                                     if use_cogmap:
                                         raise RuntimeError("Cognitive Map inference failed to decode the video") from e
+                                    if self.sampling_method != "uniform":
+                                        raise
                                     eval_logger.error(f"Error {e} in loading video")
                                     image_tensor = None
 
                                 task_type = "video"
-                                placeholder_count = len(frames) if self.token_strategy == "multiple" else 1
 
                     answer_context = context
                     if use_cogmap:
@@ -755,9 +848,14 @@ class Llava_OneVision(lmms):
                 try:
                     with torch.inference_mode():
                         if measurement:
+                            text_tokens = None
+                            if measurement.sampling is not None:
+                                prompt_tokens = input_ids_list[0]
+                                text_tokens = int(((prompt_tokens != IMAGE_TOKEN_INDEX) & (prompt_tokens != pad_token_ids)).sum())
                             cont = measurement.generate(
                                 "answer", self.model.generate, generation_args=(input_ids,),
                                 generation_kwargs=dict(attention_mask=attention_masks, pad_token_id=pad_token_ids, images=image_tensor, use_cache=self.use_cache, **gen_kwargs),
+                                text_tokens=text_tokens,
                             )
                         else:
                             cont = self.model.generate(input_ids, attention_mask=attention_masks, pad_token_id=pad_token_ids, images=image_tensor, use_cache=self.use_cache, **gen_kwargs)

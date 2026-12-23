@@ -87,6 +87,10 @@ llava_next = [
 llava_4bit = [
     "bitsandbytes>=0.43.2",
 ]
+clip_sampling = [
+    "clip @ git+https://github.com/openai/CLIP.git@a1d071733d7111c9c014f024669f959182114e33",
+    "setuptools<82", # OpenAI CLIP imports pkg_resources at runtime.
+]
 vila = [
     "s2wrapper@git+https://github.com/bfshi/scaling_on_scales"
 ]

@@ -14,7 +14,7 @@ import sys
 import time
 import uuid
 from collections import defaultdict
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -25,6 +25,8 @@ from transformers.generation.streamers import BaseStreamer
 
 _PEAK_MEMORY_METRICS = ("peak_memory_bytes", "peak_memory_reserved_bytes")
 _MEMORY_METRICS = (*_PEAK_MEMORY_METRICS, "memory_allocated_bytes", "memory_reserved_bytes")
+_SAMPLING_PHASES = ("video_decode", "frame_sampling", "clip_image_encoding", "clip_text_encoding", "clip_image_cache", "sampling")
+_VIDEO_ANSWER_METRICS = ("vision_encoding_seconds", "llm_prefill_seconds", "decode_seconds", "visual_tokens")
 
 
 def context_hash(context):
@@ -184,7 +186,7 @@ def measure_generation(generate_fn, generation_kwargs, device, generation_args=(
 class PerformanceRecorder:
     """Own sample records and the experiment-wide trace budget for one model."""
 
-    def __init__(self, enable_metrics=False, enable_profiler=False, max_samples=3, device="cpu", trace_dir=None):
+    def __init__(self, enable_metrics=False, enable_profiler=False, max_samples=3, device="cpu", trace_dir=None, sampling_configuration=None):
         if not isinstance(enable_metrics, bool) or not isinstance(enable_profiler, bool):
             raise ValueError("Performance flags must be booleans")
         if isinstance(max_samples, bool) or not isinstance(max_samples, int) or max_samples <= 0:
@@ -193,6 +195,7 @@ class PerformanceRecorder:
         self.enable_profiler = enable_profiler
         self.max_samples = max_samples
         self.device = device
+        self.sampling_configuration = sampling_configuration
         self.trace_dir = Path(trace_dir) if trace_dir is not None else None
         self.records = []
         self._profiled_samples = 0
@@ -200,7 +203,7 @@ class PerformanceRecorder:
 
     @property
     def configuration(self):
-        return {
+        result = {
             "enable_performance_metrics": self.enable_metrics,
             "enable_profiler": self.enable_profiler,
             "profiler_max_samples": self.max_samples,
@@ -210,6 +213,9 @@ class PerformanceRecorder:
             "token_definition": "streamed generated token IDs including EOS, excluding the initial prompt callback",
             "timing_overhead": "streamer CPU transfers and interval synchronization; profiler adds further overhead when enabled",
         }
+        if self.sampling_configuration is not None:
+            result["sampling"] = self.sampling_configuration
+        return result
 
     def configure(self, trace_dir=None):
         if trace_dir is not None:
@@ -258,6 +264,10 @@ class SampleMeasurement:
         self.peaks = []
         self.reserved_peaks = []
         self.started = None
+        self.video_started = None
+        self.sampling = None
+        self.visual_tokens = None
+        self._timings = defaultdict(float)
         self.profiler = None
         self.trace_path = None
         self._in_phase = False
@@ -308,14 +318,74 @@ class SampleMeasurement:
             self._start_segment()
             self._in_phase = False
 
-    def generate(self, stage, generate_fn, generation_args=(), generation_kwargs=None):
+    @contextmanager
+    def timed(self, label, *, device=None):
+        """Time a substage without resetting the enclosing CUDA peak interval."""
+        if self.recorder.enable_metrics:
+            _synchronize(device)
+            started = time.perf_counter()
+        try:
+            with torch.profiler.record_function(label) if self.profiler is not None else nullcontext():
+                yield
+        finally:
+            if self.recorder.enable_metrics:
+                _synchronize(device)
+                self._timings[label] += time.perf_counter() - started
+
+    def start_video(self):
+        if self.recorder.enable_metrics:
+            self.video_started = time.perf_counter()
+
+    def record_frame_selection(self, video_path, method, selection):
+        self.sampling = {
+            "video_path": str(video_path),
+            "method": method,
+            "candidate_frame_indices": selection.candidates.tolist(),
+            "selected_frame_indices": selection.indices.tolist(),
+            "selected_frame_count": len(selection.indices),
+            "clip_image_cache_status": selection.cache_status,
+        }
+
+    @contextmanager
+    def _time_forward(self, module, label, *, first_only=False, text_tokens=None):
+        with ExitStack() as interval:
+            def before_forward(module, args, kwargs):
+                if text_tokens is not None and kwargs.get("inputs_embeds") is not None:
+                    count = kwargs["inputs_embeds"].shape[-2] - text_tokens
+                    self.visual_tokens = int(count) if count >= 0 else None
+                interval.enter_context(self.timed(label, device=self.recorder.device))
+
+            def after_forward(module, args, output):
+                interval.close()
+                if first_only:
+                    before.remove()
+                    after.remove()
+
+            with module.register_forward_pre_hook(before_forward, with_kwargs=True) as before, module.register_forward_hook(after_forward) as after:
+                yield
+
+    @contextmanager
+    def _time_video_answer(self, generate_fn, text_tokens):
+        model = getattr(generate_fn, "__self__", None)
+        vision = model.get_vision_tower() if callable(getattr(model, "get_vision_tower", None)) else None
+        with ExitStack() as stack:
+            if isinstance(vision, torch.nn.Module):
+                stack.enter_context(self._time_forward(vision, "vision_encoding"))
+            if isinstance(model, torch.nn.Module):
+                stack.enter_context(self._time_forward(model, "llm_prefill", first_only=True, text_tokens=text_tokens))
+            yield
+
+    def generate(self, stage, generate_fn, generation_args=(), generation_kwargs=None, *, text_tokens=None):
         if stage not in ("map", "answer"):
             raise ValueError("Generation stage must be map or answer")
         if self._in_phase:
             raise RuntimeError("Generation measurements must not be nested inside a phase")
         self._finish_segment()
         with torch.profiler.record_function(f"{stage}_generation") if self.profiler is not None else nullcontext():
-            outputs, metrics = measure_generation(generate_fn, generation_kwargs or {}, self.recorder.device, generation_args, enabled=self.recorder.enable_metrics)
+            with self._time_video_answer(generate_fn, text_tokens) if stage == "answer" and self.sampling is not None else nullcontext():
+                outputs, metrics = measure_generation(
+                    generate_fn, generation_kwargs or {}, self.recorder.device, generation_args, enabled=self.recorder.enable_metrics
+                )
         if metrics is not None:
             self.generations[stage] = metrics
             if metrics.peak_memory_bytes is not None:
@@ -364,6 +434,20 @@ class SampleMeasurement:
             "profiled": self.profiler is not None,
             "trace_path": str(self.trace_path) if self.trace_path is not None else None,
         }
+        if self.sampling is not None:
+            performance["sampling"] = {
+                **self.sampling,
+                **{f"{phase}_seconds": self._timings.get(phase, 0.0) if self.recorder.enable_metrics else None for phase in _SAMPLING_PHASES},
+            }
+            first_token = answer.first_token_time if answer is not None else None
+            total["e2e_ttft_seconds"] = first_token - self.video_started if first_token is not None and self.video_started is not None else None
+            if answer is not None:
+                performance["answer"].update(
+                    vision_encoding_seconds=self._timings.get("vision_encoding"),
+                    llm_prefill_seconds=self._timings.get("llm_prefill"),
+                    decode_seconds=answer.generation_seconds - answer.ttft_seconds if answer.ttft_seconds is not None else None,
+                    visual_tokens=self.visual_tokens,
+                )
         self.recorder.records.append({**self.identity, "performance": performance})
         return False
 
@@ -384,10 +468,15 @@ def _aggregate_group(records):
     cache_lookups = [item["map_cache_hit"] for item in applied if item.get("map_cache_hit") is not None]
     result = {"sample_count": len(records), "cogmap_applied_count": len(applied), "map_cache_hit_count": sum(cache_lookups)}
     result["map_cache_hit_rate"] = result["map_cache_hit_count"] / len(cache_lookups) if cache_lookups else None
+    sampling = [item["sampling"] for item in performances if item.get("sampling") is not None]
     for stage in ("map", "answer", "total"):
         data = [item[stage] for item in performances if item.get(stage) is not None]
         stage_metrics = ("inference_seconds", "ttft_seconds") if stage == "total" else ("ttft_seconds", "tpot_seconds")
         metrics = ("generation_seconds", *stage_metrics, "output_tokens", *_MEMORY_METRICS)
+        if sampling and stage == "answer":
+            metrics += _VIDEO_ANSWER_METRICS
+        if sampling and stage == "total":
+            metrics += ("e2e_ttft_seconds",)
         result[stage] = {
             metric: _stats([item.get(metric) for item in data], include_sum=metric in ("generation_seconds", "output_tokens"), include_max=metric in _PEAK_MEMORY_METRICS)
             for metric in metrics
@@ -395,6 +484,9 @@ def _aggregate_group(records):
         if stage == "map":
             misses = [item["map"].get("generation_seconds") for item in applied if item.get("map_cache_hit") is False and item.get("map") is not None]
             result[stage]["cache_miss_generation_seconds"] = _stats(misses, include_sum=True)
+    if sampling:
+        result["sampling"] = {f"{phase}_seconds": _stats([item.get(f"{phase}_seconds") for item in sampling]) for phase in _SAMPLING_PHASES}
+        result["sampling"]["selected_frame_count"] = _stats([item["selected_frame_count"] for item in sampling])
     return result
 
 
@@ -405,14 +497,21 @@ def aggregate_performance(records):
     if len(modes) > 1:
         raise ValueError("Profiler-enabled and ordinary performance measurements must not be aggregated together")
     groups = defaultdict(list)
+    cache_groups = defaultdict(list)
     for record in records:
         groups[record.get("question_type") or "unknown"].append(record)
-    return {
+        sampling = record["performance"].get("sampling")
+        if sampling is not None:
+            cache_groups[sampling["clip_image_cache_status"]].append(record)
+    result = {
         "sample_count": len(records),
         "profiler_enabled": next(iter(modes)) if modes else None,
         "overall": _aggregate_group(records),
         "by_question_type": {name: _aggregate_group(values) for name, values in sorted(groups.items())},
     }
+    if cache_groups:
+        result["by_clip_image_cache_status"] = {name: _aggregate_group(values) for name, values in sorted(cache_groups.items())}
+    return result
 
 
 def configure_evaluation_performance(lm, evaluation_tracker=None, cli_args=None):
